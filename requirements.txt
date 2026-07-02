@@ -1,0 +1,12 @@
+torch
+torchaudio
+transformers
+scikit-learn
+pandas
+numpy
+matplotlib
+seaborn
+umap-learn
+scipy
+tqdm
+GPUtil

@@ -1,0 +1,120 @@
+import torch
+import numpy as np
+from tqdm import tqdm
+from src.networks import W2VClassifier
+from transformers import Wav2Vec2FeatureExtractor
+from transformers import logging
+logging.set_verbosity_error()
+
+
+MODEL_NAMES = {
+    "w2v-base": "facebook/wav2vec2-base",
+    "w2v-large": "facebook/wav2vec2-large",
+    "xlsr": "facebook/wav2vec2-xls-r-300m",
+}
+
+
+def load_model(model_key, checkpoint_path=None):
+    if model_key not in MODEL_NAMES:
+        raise ValueError(f"Model '{model_key}' not recognized. "
+                          f"Available: {list(MODEL_NAMES.keys())}")
+
+    model_name = MODEL_NAMES[model_key]
+    processor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
+    model = W2VClassifier(model_name)
+
+    start_epoch, min_loss = 0, float("inf")
+    if checkpoint_path:
+        checkpoint = torch.load(checkpoint_path, map_location="cpu")
+        model.load_state_dict(checkpoint["model_state_dict"])
+        start_epoch = checkpoint.get("epoch", 0) + 1
+        min_loss = checkpoint.get("min_loss", float("inf"))
+        print(f"Loaded checkpoint: {checkpoint_path} (resuming from epoch {start_epoch})")
+
+    print()
+    return model, processor, start_epoch, min_loss
+
+
+def build_optimizer(model, learning_rate, backbone_lr=None):
+    """
+    Discriminative learning rates.
+    """
+    if backbone_lr is None:
+        backbone_lr = learning_rate / 100
+
+    backbone_params = [p for p in model.pretrained_model.parameters() if p.requires_grad]
+    head_params = list(model.fc1.parameters()) + list(model.fc2.parameters())
+    head_params = [p for p in head_params if p.requires_grad]
+
+    param_groups = []
+    if backbone_params:
+        param_groups.append({"params": backbone_params, "lr": backbone_lr})
+    if head_params:
+        param_groups.append({"params": head_params, "lr": learning_rate})
+
+    return torch.optim.AdamW(param_groups)
+
+
+def training_loop(train_loader, model, optim, criterion, device, grad_clip=1.0):
+    running_loss, num_correct, num_total = 0.0, 0.0, 0.0
+    model.train()
+
+    for batch_x, batch_y in tqdm(train_loader, total=len(train_loader)):
+        batch_size = batch_x.size(0)
+        num_total += batch_size
+
+        batch_x = batch_x.to(device)
+        batch_y = batch_y.view(-1).long().to(device)
+
+        batch_out, _ = model(batch_x)
+        batch_loss = criterion(batch_out, batch_y)
+
+        _, batch_pred = batch_out.max(dim=1)
+        num_correct += (batch_pred == batch_y).sum().item()
+        running_loss += batch_loss.item() * batch_size
+
+        optim.zero_grad()
+        batch_loss.backward()
+        if grad_clip and grad_clip > 0:
+            torch.nn.utils.clip_grad_norm_(
+                filter(lambda p: p.requires_grad, model.parameters()), grad_clip
+            )
+        optim.step()
+
+    return running_loss / num_total, (num_correct / num_total) * 100
+
+
+@torch.no_grad()
+def validation_loop(data_loader, model, criterion, device):
+    running_loss, num_correct, num_total = 0.0, 0.0, 0.0
+    model.eval()
+
+    for batch_x, batch_y in tqdm(data_loader, total=len(data_loader)):
+        batch_size = batch_x.size(0)
+        num_total += batch_size
+
+        batch_x = batch_x.to(device)
+        batch_y = batch_y.view(-1).long().to(device)
+        batch_out, _ = model(batch_x)
+
+        batch_loss = criterion(batch_out, batch_y)
+        _, batch_pred = batch_out.max(dim=1)
+        num_correct += (batch_pred == batch_y).sum().item()
+        running_loss += batch_loss.item() * batch_size
+
+    return running_loss / num_total, (num_correct / num_total) * 100
+
+
+@torch.no_grad()
+def extract_embeddings(model, data_loader, device):
+    all_embeddings = []
+    model.eval()
+
+    for batch_inputs, _ in tqdm(data_loader, total=len(data_loader)):
+        # NOTE: batch_inputs must be in the shape (B, T) shape.
+        embedding = model.get_embedding(batch_inputs.to(device))
+        all_embeddings.append(embedding.cpu().numpy())
+
+    emb_matrix = np.vstack(all_embeddings)
+    print("Embedding matrix shape:", emb_matrix.shape)
+    return emb_matrix
