@@ -57,9 +57,70 @@ def load_asvspoof19(root, language="en"):
         dfs.append(df[["path", "label", "language", "dataset", "generator"]])
 
     df = pd.concat(dfs, ignore_index=True)
-
     print(f"[asvspoof19] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
-    return df
+
+    df_real = df[df.label == 0].reset_index(drop=True)
+    df_real['dataset'] = 'vctk'
+    df_fake = df[df.label == 1].reset_index(drop=True)
+    return df_real, df_fake
+
+
+def load_asvspoof5(root, language="en"):
+    root = Path(root)
+    splits = {
+        "train": (
+            root / "flac_T",
+            root / "ASVspoof5.train.tsv",
+        ),
+        "dev": (
+            root / "flac_D",
+            root / "ASVspoof5.dev.track_1.tsv",
+        ),
+        "eval": (
+            root / "flac_E_eval",
+            root / "ASVspoof5.eval.track_1.tsv",
+        ),
+    }
+
+    dfs = []
+    for split, (audio_dir, tsv_file) in splits.items():
+        df = pd.read_csv(tsv_file, sep=" ", header=None)
+        df["path"] = df[1].apply(lambda x: str(audio_dir / f"{x}.flac"))
+        df["label"] = df[8].map({"bonafide": 0, "spoof": 1})
+        df["language"] = language
+        df["dataset"] = "asvspoof5"
+        df["split"] = split
+        df["generator"] = df.apply(lambda r: "real" if r["label"] == 0 else r[7], axis=1)
+        df = df[df[3] == '-']
+
+        dfs.append(df[["path", "label", "language", "dataset", "generator"]])
+
+    df = pd.concat(dfs, ignore_index=True)
+    print(f"[asvspoof5] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
+
+    df_real = df[df.label == 0].reset_index(drop=True)
+    df_real['dataset'] = 'mls'
+    df_fake = df[df.label == 1].reset_index(drop=True)
+    return df_real, df_fake
+
+
+def load_in_the_wild(rootpath, language="en"):
+    df = pd.read_csv(os.path.join(rootpath, "meta.csv"))
+
+    df["path"] = df["file"].apply(lambda x: str(Path(rootpath) / "wavs" / x))
+    df["label"] = df["label"].map({"spoof": 1, "bona-fide": 0})
+    df["language"] = language
+    df["dataset"] = "in_the_wild"
+    # no generator metadata available:
+    df["generator"] = df["label"].map({0: "real", 1: "unknown_fake"})
+
+    df = df[["path", "label", "language", "dataset", "generator"]]
+    print(f"[in_the_wild] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
+
+    df_real = df[df.label == 0].reset_index(drop=True)
+    df_real['dataset'] = 'youtube'
+    df_fake = df[df.label == 1].reset_index(drop=True)
+    return df_real, df_fake
 
 
 def load_mlaad(fake_root, real_root, language="en"):
@@ -110,27 +171,31 @@ def load_mlaad(fake_root, real_root, language="en"):
 
     return df
 
+def load_diffssd(root, language="en"):
+    root = Path(root)
 
-def load_in_the_wild(rootpath, language="en"):
-    df = pd.read_csv(os.path.join(rootpath, "meta.csv"))
+    protocol_file = root / "train_val_test_splits.csv"
 
-    df["path"] = df["file"].apply(lambda x: str(Path(rootpath) / "wavs" / x))
-    df["label"] = df["label"].map({"spoof": 1, "bona-fide": 0})
+    df = pd.read_csv(protocol_file, header=0)
+    df.drop(columns=["category", "source"], inplace=True)
+    df = df.rename(columns={"filename": "path", "method_name": "generator", "set": "split", "target": "label"})
+
+    df["path"] = df["path"].apply(lambda x: str(root / x))
     df["language"] = language
-    df["dataset"] = "in_the_wild"
-    # no generator metadata available:
-    df["generator"] = df["label"].map({0: "real", 1: "unknown_fake"})
+    df["dataset"] = "diffssd"
 
-    df = df[["path", "label", "language", "dataset", "generator"]]
 
-    print(f"[in_the_wild] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
+    print(f"[diffssd] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
     return df
 
 
 DATASET_REGISTRY = {
-    "mlaad": load_mlaad,
     "asvspoof19": load_asvspoof19,
+    "asvspoof5": load_asvspoof5,
     "in_the_wild": load_in_the_wild,
+    # "mlaad": load_mlaad,
+    # "diffssd": load_diffssd,
+
 }
 
 
@@ -143,26 +208,39 @@ def load_dataset(name, args):
     if name == 'asvspoof19':
         return load_asvspoof19(args.asv19_root)
 
-    if name == "mlaad":
-        return load_mlaad(args.mlaad_fake_root, args.mlaad_real_root)
+    if name == 'asvspoof5':
+        return load_asvspoof5(args.asv5_root)
 
     if name == "in_the_wild":
         return load_in_the_wild(args.in_the_wild_root)
+
+    # if name == "mlaad":
+    #     return load_mlaad(args.mlaad_fake_root, args.mlaad_real_root)
+
+    # if name == "diffssd":
+    #     return load_diffssd(args.diffssd_root)
 
     # Other datasets: extend with their own root args in args.py, then pass
     # them through here.
 
     return DATASET_REGISTRY[name](root=None)
 
+# def load_and_combine(names, args):
+#     """Load and concatenate multiple datasets into a single DataFrame."""
+#     dfs = [load_dataset(name, args) for name in names]
+#     df = pd.concat(dfs, ignore_index=True)
+#     print(f"\nCombined dataset: {len(df)} samples across {df['dataset'].nunique()} "
+#           f"source dataset(s), {df['generator'].nunique()} generator group(s)\n")
+#     return df
 
 def load_and_combine(names, args):
-    """Load and concatenate multiple datasets into a single DataFrame."""
-    dfs = [load_dataset(name, args) for name in names]
-    df = pd.concat(dfs, ignore_index=True)
-    print(f"\nCombined dataset: {len(df)} samples across {df['dataset'].nunique()} "
-          f"source dataset(s), {df['generator'].nunique()} generator group(s)\n")
-    return df
+    dfs = []
+    for name in names:
+        real_df, fake_df = load_dataset(name, args)
+        dfs.extend([real_df, fake_df])
 
+    df = pd.concat(dfs, ignore_index=True)
+    return df
 
 def split_dataset(df, val_size, test_size, seed, stratify_cols=("label", "generator"),):
     """

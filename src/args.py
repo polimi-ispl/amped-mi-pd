@@ -9,8 +9,10 @@ MODEL_CHOICES = ["w2v-base", "w2v-large", "xlsr"]
 # Names to pass to --train_datasets / --test_datasets.
 DATASET_CHOICES = [
     "asvspoof19",
-    "mlaad",
+    "asvspoof5",
     "in_the_wild",
+    # "mlaad",
+    # "diffssd",
 ]
 
 
@@ -40,11 +42,13 @@ def base_parser():
 
     # Dataset roots
     p.add_argument("--asv19_root", type=str, default=None, help="Path to ASVspoof2019 LA")
+    p.add_argument("--asv5_root", type=str, default=None, help="Path to ASVspoof5")
+    p.add_argument("--in_the_wild_root", type=str, default=None, help="Path to In The Wild")
+
 
     p.add_argument("--mlaad_fake_root", type=str, default=None, help="Path to MLAAD")
     p.add_argument("--mlaad_real_root", type=str, default=None, help="Path to M-AILABS")
 
-    p.add_argument("--in_the_wild_root", type=str, default=None, help="Path to In The Wild")
 
 
     return p

@@ -5,7 +5,7 @@ from src.args import get_analysis_args
 from src.utils import seed_everything, get_device, load_config
 from src.data_utils import load_and_combine, subsample_for_analysis, BuildDataset
 from src.model_utils import load_model, extract_embeddings
-from src.analysis_utils import compute_umap, compute_non_symmetric_divergence, compute_class_centroids
+from src.analysis_utils import compute_umap, compute_non_symmetric_divergence
 
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -49,7 +49,7 @@ def main(args):
     # ANALYSIS
     compute_umap(emb_matrix, test_df, args)
     compute_non_symmetric_divergence(emb_matrix, test_df, args)
-    compute_class_centroids(emb_matrix, test_df, args)
+    # compute_class_centroids(emb_matrix, test_df, args)
 
 
 if __name__ == "__main__":
