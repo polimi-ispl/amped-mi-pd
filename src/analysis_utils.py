@@ -100,10 +100,11 @@ def compute_non_symmetric_divergence(emb_matrix, df, args, chunk_size=4096):
             div_matrix[i, j] = min_dists.mean().item()
 
     plt.figure(figsize=(max(8, n), max(6, n * 0.75)))
-    sns.heatmap(div_matrix, xticklabels=names, yticklabels=names, cmap="bwr",
+    sns.heatmap(div_matrix, xticklabels=names, yticklabels=names, cmap="viridis",
                  square=True, annot=True, fmt=".2f", annot_kws={"size": 6})
     plt.xlabel(f"Target ({args.group_col})")
     plt.ylabel(f"Source ({args.group_col})")
+    plt.title(f"Non-symmetric Divergence")
     plt.tight_layout()
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -158,3 +159,190 @@ def compute_class_centroids(emb_matrix, df, args):
     print()
 
     return centroids
+
+
+def _save_heatmap(matrix, names, args, subdir, xlabel, ylabel, cmap="viridis"):
+    n = len(names)
+    plt.figure(figsize=(max(8, n), max(6, n * 0.75)))
+    sns.heatmap(matrix, xticklabels=names, yticklabels=names, cmap=cmap,
+                 square=True, annot=True, fmt=".3f", annot_kws={"size": 6})
+    plt.xlabel(xlabel)
+    plt.ylabel(ylabel)
+    plt.title(f"Metric: {subdir.upper()}")
+    plt.tight_layout()
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_dir = Path(args.save_path) / subdir
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / f"{timestamp}.pdf"
+    plt.savefig(output_path, format="pdf")
+    plt.close()
+    print(f"{subdir} heatmap saved @ {output_path}\n")
+
+
+def _chunked_pairwise_min(A, B, chunk_size, device, exclude_diag=False):
+    """
+    Returns, for every row in A, its minimum distance to any row in B
+    """
+    min_dists = torch.full((A.shape[0],), float("inf"), device=device)
+    min_idx = torch.zeros(A.shape[0], dtype=torch.long, device=device)
+
+    for r0 in range(0, A.shape[0], chunk_size):
+        rows = A[r0:r0 + chunk_size]
+        row_best_dist = torch.full((rows.shape[0],), float("inf"), device=device)
+        row_best_idx = torch.zeros(rows.shape[0], dtype=torch.long, device=device)
+
+        for c0 in range(0, B.shape[0], chunk_size):
+            cols = B[c0:c0 + chunk_size]
+            d = torch.cdist(rows, cols)
+
+            if exclude_diag:
+                abs_rows = torch.arange(r0, r0 + rows.shape[0], device=device)
+                abs_cols = torch.arange(c0, c0 + cols.shape[0], device=device)
+                same = abs_rows.unsqueeze(1) == abs_cols.unsqueeze(0)
+                d[same] = float("inf")
+
+            chunk_min, chunk_argmin = d.min(dim=1)
+            improved = chunk_min < row_best_dist
+            row_best_dist = torch.where(improved, chunk_min, row_best_dist)
+            row_best_idx = torch.where(improved, chunk_argmin + c0, row_best_idx)
+
+        min_dists[r0:r0 + rows.shape[0]] = row_best_dist
+        min_idx[r0:r0 + rows.shape[0]] = row_best_idx
+
+    return min_dists, min_idx
+
+
+def _kmd_eta(embeddings, labels, chunk_size=4096, device=None):
+    """
+    Kernel Measure of multi-sample Dissimilarity (Huang & Sen, 2023)
+    """
+    device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    X = torch.from_numpy(embeddings).float().to(device)
+    labels = np.asarray(labels)
+    n = X.shape[0]
+
+    if n < 3:
+        return float("nan"), float("nan"), float("nan")
+
+    _, nn_idx = _chunked_pairwise_min(X, X, chunk_size, device, exclude_diag=True)
+    nn_idx = nn_idx.cpu().numpy()
+
+    p_match = float(np.mean(labels[nn_idx] == labels))
+
+    _, counts = np.unique(labels, return_counts=True)
+    p_same = float(np.sum(counts * (counts - 1)) / (n * (n - 1)))
+
+    denom = 1.0 - p_same
+    eta = (p_match - p_same) / denom if denom > 1e-12 else float("nan")
+    return eta, p_match, p_same
+
+
+def compute_kmd(emb_matrix, df, args, chunk_size=4096):
+    """
+    Reports:
+    1. A single global KMD score.
+    2. A pairwise KMD matrix.
+    """
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    groups = df[args.group_col].values
+
+    global_eta, global_p_match, global_p_same = _kmd_eta(emb_matrix, groups, chunk_size, device)
+    print(f"\nGlobal KMD (all {df[args.group_col].nunique()} '{args.group_col}' groups at once): "
+          f"eta={global_eta:.4f}  (1-NN same-group rate={global_p_match:.4f}, "
+          f"chance rate={global_p_same:.4f})")
+    print("eta close to 0 -> groups largely indistinguishable in this space; "
+          "eta close to 1 -> groups are near-perfectly separable.\n")
+
+    grouped = _group_embeddings(emb_matrix, df, args.group_col)
+    names = list(grouped.keys())
+    n = len(names)
+    kmd_matrix = np.full((n, n), np.nan)
+
+    for i, gi in enumerate(names):
+        for j, gj in enumerate(tqdm(names, desc=f"KMD from {gi}", leave=False)):
+            if j < i:
+                kmd_matrix[i, j] = kmd_matrix[j, i]
+                continue
+            if i == j:
+                kmd_matrix[i, j] = 0.0
+                continue
+
+            pair_emb = np.vstack([grouped[gi], grouped[gj]])
+            pair_labels = np.array([gi] * len(grouped[gi]) + [gj] * len(grouped[gj]))
+            eta, _, _ = _kmd_eta(pair_emb, pair_labels, chunk_size, device)
+            kmd_matrix[i, j] = eta
+
+    _save_heatmap(kmd_matrix, names, args, "kmd",
+                   xlabel=args.group_col, ylabel=args.group_col)
+
+    return global_eta, pd.DataFrame(kmd_matrix, index=names, columns=names)
+
+# TODO: check whether high-dim embeddings lead to inconsistency/instability,
+#  might be worth using multiple sigma values and averaging, or using a more robust bandwidth selection method.
+def _median_bandwidth(emb_matrix, sample_size=2000, seed=0):
+    """Median-heuristic RBF bandwidth"""
+    rng = np.random.RandomState(seed)
+    n = emb_matrix.shape[0]
+    idx = rng.choice(n, size=min(sample_size, n), replace=False)
+    sample = torch.from_numpy(emb_matrix[idx]).float()
+    d = torch.cdist(sample, sample)
+    d = d[d > 0]
+    return d.median().item()
+
+
+def compute_mmd(emb_matrix, df, args, chunk_size=4096):
+    """
+    Pairwise squared MMD with an RBF kernel.
+    Unlike the NN-divergence or KMD, compares overall distributional
+    shape rather than closest matches.
+    """
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    sigma = _median_bandwidth(emb_matrix)
+    gamma = 1.0 / (2 * sigma ** 2)
+    print(f"\nMMD RBF bandwidth (median heuristic over pooled sample): sigma={sigma:.4f}")
+
+    grouped = _group_embeddings(emb_matrix, df, args.group_col)
+    names = list(grouped.keys())
+    n = len(names)
+    tensors = {g: torch.from_numpy(v).float().to(device) for g, v in grouped.items()}
+
+    def mean_kernel(A, B, exclude_diag=False):
+        total, count = 0.0, 0
+        for r0 in range(0, A.shape[0], chunk_size):
+            rows = A[r0:r0 + chunk_size]
+            for c0 in range(0, B.shape[0], chunk_size):
+                cols = B[c0:c0 + chunk_size]
+                d2 = torch.cdist(rows, cols).pow(2)
+                k = torch.exp(-gamma * d2)
+
+                if exclude_diag:
+                    abs_rows = torch.arange(r0, r0 + rows.shape[0], device=device)
+                    abs_cols = torch.arange(c0, c0 + cols.shape[0], device=device)
+                    same = abs_rows.unsqueeze(1) == abs_cols.unsqueeze(0)
+                    k[same] = 0.0
+                    total += k.sum().item()
+                    count += k.numel() - int(same.sum().item())
+                else:
+                    total += k.sum().item()
+                    count += k.numel()
+        return total / count
+
+    # Precompute each group's within-group mean kernel once (self-comparison,
+    # excluding self-matches) rather than recomputing it per pair.
+    self_kernel = {g: mean_kernel(tensors[g], tensors[g], exclude_diag=True) for g in names}
+
+    mmd_matrix = np.zeros((n, n))
+    for i, gi in enumerate(names):
+        for j in tqdm(range(i + 1, n), desc=f"MMD from {gi}", leave=False):
+            gj = names[j]
+            k_xy = mean_kernel(tensors[gi], tensors[gj])
+            mmd2 = self_kernel[gi] + self_kernel[gj] - 2 * k_xy
+            mmd = float(np.sqrt(max(mmd2, 0.0)))
+            mmd_matrix[i, j] = mmd
+            mmd_matrix[j, i] = mmd
+
+    _save_heatmap(mmd_matrix, names, args, "mmd",
+                   xlabel=args.group_col, ylabel=args.group_col)
+
+    return pd.DataFrame(mmd_matrix, index=names, columns=names)
