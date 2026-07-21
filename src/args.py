@@ -115,5 +115,16 @@ def get_analysis_args():
     parser.add_argument("--ref_sources", type=str, nargs=2, default=None,
                          help="Two references real-real axis for the centroid-angle analysis. "
                               "If omitted, angle analysis is skipped.")
+    
+    parser.add_argument("--perturbation", type=str, default="none",
+                        choices=["none", "mp3", "white_noise", "colored_noise", "telephone"],
+                        help="Perturbation to apply to the audio before extracting embeddings.")
+    parser.add_argument("--perturbation_params", type=str, default="{}",
+                        help="Perturbation parameters. In the YAML config, provide this as a native mapping "
+                          "(e.g. mp3 -> 'bitrate: 32k' / "
+                          "white_noise -> 'snr_db: 10' / "
+                          "colored_noise -> 'color: pink' / 'snr_db: 10' / "
+                          "telephone -> 'lowcut: 300' / 'highcut: 3400' / 'order: 5' "
+                          "under 'perturbation_params:'). ")
 
     return parser.parse_args()

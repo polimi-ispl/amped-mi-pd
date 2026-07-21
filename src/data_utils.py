@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
+from src.perturbations import apply_perturbation
 
 
 # ---------------------------------------------------------------------------
@@ -296,12 +297,15 @@ class BuildDataset(Dataset):
     deterministic=True  -> fixed centered crop (use for validation/test)
     """
 
-    def __init__(self, df, processor, sampling_rate, win_len, deterministic=False):
+    def __init__(self, df, processor, sampling_rate, win_len, deterministic=False,
+                 perturbation="none", perturbation_params=None):
         self.df = df.reset_index(drop=True)
         self.processor = processor
         self.sampling_rate = sampling_rate
         self.win_len = win_len
         self.deterministic = deterministic
+        self.perturbation = perturbation
+        self.perturbation_params = perturbation_params
 
     def __len__(self):
         return len(self.df)
@@ -332,12 +336,21 @@ class BuildDataset(Dataset):
 
         if speech_tensor.size(0) > 1:
             speech_tensor = torch.mean(speech_tensor, dim=0, keepdim=True)
+        speech_tensor = speech_tensor.squeeze(0)  # (T,)
+
+
+        signal = speech_tensor.numpy().astype(np.float32)
+        signal, sr = apply_perturbation(
+            signal, sr,
+            method=self.perturbation,
+            params=self.perturbation_params
+        )
+        speech_tensor = torch.from_numpy(signal).float()
 
         if sr != self.sampling_rate:
             resampler = torchaudio.transforms.Resample(sr, self.sampling_rate)
             speech_tensor = resampler(speech_tensor)
 
-        speech_tensor = speech_tensor.squeeze(0)  # (T,)
         speech_tensor = self._to_fixed_length(speech_tensor)
 
         inputs = self.processor(

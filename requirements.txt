@@ -10,3 +10,4 @@ umap-learn
 scipy
 tqdm
 GPUtil
+pydub
