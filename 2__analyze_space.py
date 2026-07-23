@@ -1,6 +1,6 @@
 import warnings
 from torch.utils.data import DataLoader
-
+import os
 from src.args import get_analysis_args
 from src.utils import seed_everything, get_device, load_config
 from src.data_utils import load_and_combine, subsample_for_analysis, BuildDataset
@@ -24,6 +24,7 @@ def main(args):
     # MODEL
     model, processor, _, _ = load_model(args.model, checkpoint_path=args.checkpoint_path)
     model = model.to(device)
+    args.save_path = os.path.join(args.save_path, f"{args.model}")
 
     # DATA
     test_df = load_and_combine(args.test_datasets, args)

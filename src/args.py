@@ -6,11 +6,11 @@ import argparse
 
 MODEL_CHOICES = ["w2v-base", "w2v-large", "xlsr"]
 
-# Names to pass to --train_datasets / --test_datasets.
+# Names to pass to --train_dataset
 DATASET_CHOICES = [
-    "asvspoof19",
-    "asvspoof5",
-    "in_the_wild",
+    "asv19",
+    "asv5",
+    "itw",
     # "mlaad",
     # "diffssd",
 ]
@@ -32,7 +32,10 @@ def base_parser():
     p.add_argument("--win_len", type=int, default=64000,
                     help="Fixed audio window length in samples (4s @ 16kHz)")
 
-    # Dataloader
+    # Data
+    p.add_argument("--val_size", type=float, default=0.1)
+    p.add_argument("--test_size", type=float, default=0.2)
+
     p.add_argument("--n_workers", type=int, default=4)
     p.add_argument("--prefetch", type=int, default=2)
 
@@ -49,8 +52,6 @@ def base_parser():
     p.add_argument("--mlaad_fake_root", type=str, default=None, help="Path to MLAAD")
     p.add_argument("--mlaad_real_root", type=str, default=None, help="Path to M-AILABS")
 
-
-
     return p
 
 
@@ -58,13 +59,10 @@ def get_train_args():
     parser = argparse.ArgumentParser(parents=[base_parser()],
                                        description="Train")
 
-    parser.add_argument("--train_datasets", type=str, nargs="+", default=["mlaad"],
-                         choices=DATASET_CHOICES)
-    parser.add_argument("--val_size", type=float, default=0.1)
-    parser.add_argument("--test_size", type=float, default=0.2)
+    parser.add_argument("--train_dataset", type=str, nargs="+", default="asv19", choices=DATASET_CHOICES)
 
-    parser.add_argument("--batch_size_train", type=int, default=32)
-    parser.add_argument("--batch_size_val", type=int, default=64)
+    parser.add_argument("--batch_size_train", type=int, default=256)
+    parser.add_argument("--batch_size_val", type=int, default=256)
 
     parser.add_argument("--learning_rate", type=float, default=1e-4,
                          help="LR for the classification head (and backbone, "
@@ -76,13 +74,11 @@ def get_train_args():
                          help="Max grad norm; wav2vec2 fine-tuning is unstable "
                               "without this. Set <=0 to disable.")
 
-    parser.add_argument("--freeze", type=str, default="feature_extractor",
+    parser.add_argument("--freeze", type=str, default="backbone",
                          choices=["none", "feature_extractor", "backbone"],
-                         help="none: fine-tune everything (risky, see README). "
-                              "feature_extractor: freeze only the CNN front-end "
-                              "(recommended default for fine-tuning). "
-                              "backbone: freeze all of wav2vec2, train head only "
-                              "(linear probe, closest to the CLIP-paper setting).")
+                         help="none: fine-tune everything. "
+                              "feature_extractor: freeze only the CNN front-end. "
+                              "backbone: freeze all of wav2vec2, train head only.")
 
     parser.add_argument("--nb_epochs", type=int, default=50)
     parser.add_argument("--early_stopping", type=int, default=10)
@@ -98,8 +94,8 @@ def get_analysis_args():
     parser = argparse.ArgumentParser(parents=[base_parser()],
                                        description="Analyze")
 
-    parser.add_argument("--test_datasets", type=str, nargs="+", default=["mlaad"],
-                         choices=DATASET_CHOICES)
+    parser.add_argument("--test_datasets", type=str, nargs="+", default=["asv19"])
+
     parser.add_argument("--batch_size_test", type=int, default=128)
 
     parser.add_argument("--checkpoint_path", type=str, default=None,
@@ -110,7 +106,7 @@ def get_analysis_args():
     parser.add_argument("--subsample_n", type=int, default=None,
                          help="Cap samples per group (args.group_col) for faster exploratory runs.")
     parser.add_argument("--group_col", type=str, default="dataset",
-                         help="Column used to group samples for analysis (e.g. 'generator' or 'dataset')")
+                         help="Column used to group samples for analysis.")
 
     parser.add_argument("--ref_sources", type=str, nargs=2, default=None,
                          help="Two references real-real axis for the centroid-angle analysis. "

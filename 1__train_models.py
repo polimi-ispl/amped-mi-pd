@@ -1,19 +1,18 @@
-from pathlib import Path
-
-import torch
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning)
+warnings.filterwarnings("ignore", category=FutureWarning)
 from torch.utils.data import DataLoader
-
 from src.args import get_train_args
 from src.utils import seed_everything, get_device, load_config
 from src.model_utils import load_model, build_optimizer, training_loop, validation_loop
-from src.data_utils import load_and_combine, split_dataset, BuildDataset
+from src.data_utils import *
 
 
 def main(args):
     device = get_device(args.gpu)
 
     print(f"Model: {args.model}")
-    print(f"Train datasets: {args.train_datasets}")
+    print(f"Train datasets: {args.train_dataset}")
     print(f"Freeze strategy: {args.freeze}\n")
 
     # MODEL
@@ -29,10 +28,16 @@ def main(args):
               "task-specific space rather than the general-purpose pretrained one. \n")
 
     # DATA
-    full_df = load_and_combine(args.train_datasets, args)
-    print(f"Total no. of samples: {len(full_df)}\n")
+    if args.train_dataset == ["asv19"]:
+        train_df, val_df, _TR, _TF  = load_asvspoof19(args)
+    elif args.train_dataset == ["asv5"]:
+        train_df, val_df, _TR, _TF  = load_asvspoof5(args)
+    elif args.train_dataset == ["itw"]:
+        train_df, val_df, _TR, _TF  = load_in_the_wild(args)
+    else:
+        print("ERROR: unknown dataset\n")
 
-    train_df, val_df, _ = split_dataset(full_df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
+    print(f"Train samples: {len(train_df)} | Validation samples: {len(val_df)}\n")
 
     train_set = BuildDataset(train_df, processor, args.sampling_rate, args.win_len, deterministic=False)
     train_loader = DataLoader(train_set, batch_size=args.batch_size_train, shuffle=True,
@@ -47,7 +52,7 @@ def main(args):
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min")
     criterion = torch.nn.CrossEntropyLoss()
 
-    output_path = Path(args.checkpoint_dir) / f"{args.model}_{'-'.join(args.train_datasets)}"
+    output_path = Path(args.checkpoint_dir) / f"{args.model}_{'-'.join(args.train_dataset)}"
     output_path.mkdir(parents=True, exist_ok=True)
 
     best_epoch = start_epoch
@@ -75,7 +80,7 @@ def main(args):
                 "optimizer_state_dict": optimizer.state_dict(),
                 "min_loss": min_loss,
                 "args": vars(args),
-            }, output_path / "best_model.pth")
+            }, output_path / f"best_model.pth")
         else:
             early_stopping += 1
 

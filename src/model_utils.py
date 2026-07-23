@@ -31,7 +31,7 @@ def load_model(model_key, checkpoint_path=None):
         min_loss = checkpoint.get("min_loss", float("inf"))
         print(f"Loaded checkpoint: {checkpoint_path} (resuming from epoch {start_epoch})")
 
-    print()
+    print("\nModel loaded:", model_key)
     return model, processor, start_epoch, min_loss
 
 

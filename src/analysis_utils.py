@@ -1,7 +1,7 @@
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-
+import torch
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -49,9 +49,6 @@ def compute_umap(emb_matrix, df, args):
     plt.savefig(output_path, format="pdf")
     plt.close()
     print(f"UMAP plot saved @ {output_path}\n")
-
-
-import torch
 
 
 def compute_non_symmetric_divergence(emb_matrix, df, args, chunk_size=4096):
@@ -113,7 +110,7 @@ def compute_non_symmetric_divergence(emb_matrix, df, args, chunk_size=4096):
     output_path = output_dir / f"{timestamp}.pdf"
     plt.savefig(output_path, format="pdf")
     plt.close()
-    print(f"Divergence matrix saved @ {output_path}\n")
+    print(f"Divergence matrix saved @ {output_path}")
 
     return pd.DataFrame(div_matrix, index=names, columns=names)
 
@@ -252,7 +249,7 @@ def compute_kmd(emb_matrix, df, args, chunk_size=4096):
           f"eta={global_eta:.4f}  (1-NN same-group rate={global_p_match:.4f}, "
           f"chance rate={global_p_same:.4f})")
     print("eta close to 0 -> groups largely indistinguishable in this space; "
-          "eta close to 1 -> groups are near-perfectly separable.\n")
+          "eta close to 1 -> groups are near-perfectly separable.")
 
     grouped = _group_embeddings(emb_matrix, df, args.group_col)
     names = list(grouped.keys())
@@ -300,7 +297,7 @@ def compute_mmd(emb_matrix, df, args, chunk_size=4096):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     sigma = _median_bandwidth(emb_matrix)
     gamma = 1.0 / (2 * sigma ** 2)
-    print(f"\nMMD RBF bandwidth (median heuristic over pooled sample): sigma={sigma:.4f}")
+    print(f"MMD RBF bandwidth (median heuristic over pooled sample): sigma={sigma:.4f}")
 
     grouped = _group_embeddings(emb_matrix, df, args.group_col)
     names = list(grouped.keys())

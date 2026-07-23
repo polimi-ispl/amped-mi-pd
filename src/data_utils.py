@@ -21,12 +21,8 @@ from sklearn.model_selection import train_test_split
 from src.perturbations import apply_perturbation
 
 
-# ---------------------------------------------------------------------------
-# MLAAD (+ paired real speech) -- implemented
-# ---------------------------------------------------------------------------
-
-def load_asvspoof19(root, language="en"):
-    root = Path(root)
+def load_asvspoof19(args, language="en"):
+    root = Path(args.asv19_root)
 
     splits = {
         "train": (
@@ -60,14 +56,16 @@ def load_asvspoof19(root, language="en"):
     df = pd.concat(dfs, ignore_index=True)
     print(f"[asvspoof19] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
 
-    df_real = df[df.label == 0].reset_index(drop=True)
-    df_real['dataset'] = 'vctk'
-    df_fake = df[df.label == 1].reset_index(drop=True)
-    return df_real, df_fake
+    train_df, val_df, test_df = split_dataset(df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
 
+    test_df_real = test_df[test_df.label == 0].reset_index(drop=True)
+    test_df_real['dataset'] = 'vctk'
+    test_df_fake = test_df[test_df.label == 1].reset_index(drop=True)
 
-def load_asvspoof5(root, language="en"):
-    root = Path(root)
+    return train_df, val_df, test_df_real, test_df_fake
+
+def load_asvspoof5(args, language="en"):
+    root = Path(args.asv5_root)
     splits = {
         "train": (
             root / "flac_T",
@@ -99,16 +97,18 @@ def load_asvspoof5(root, language="en"):
     df = pd.concat(dfs, ignore_index=True)
     print(f"[asvspoof5] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
 
-    df_real = df[df.label == 0].reset_index(drop=True)
-    df_real['dataset'] = 'mls'
-    df_fake = df[df.label == 1].reset_index(drop=True)
-    return df_real, df_fake
+    train_df, val_df, test_df = split_dataset(df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
 
+    test_df_real = test_df[test_df.label == 0].reset_index(drop=True)
+    test_df_real['dataset'] = 'mls'
+    test_df_fake = test_df[test_df.label == 1].reset_index(drop=True)
 
-def load_in_the_wild(rootpath, language="en"):
-    df = pd.read_csv(os.path.join(rootpath, "meta.csv"))
+    return train_df, val_df, test_df_real, test_df_fake
 
-    df["path"] = df["file"].apply(lambda x: str(Path(rootpath) / "wavs" / x))
+def load_in_the_wild(args, language="en"):
+    df = pd.read_csv(os.path.join(args.in_the_wild_root, "meta.csv"))
+
+    df["path"] = df["file"].apply(lambda x: str(Path(args.in_the_wild_root) / "wavs" / x))
     df["label"] = df["label"].map({"spoof": 1, "bona-fide": 0})
     df["language"] = language
     df["dataset"] = "in_the_wild"
@@ -118,13 +118,18 @@ def load_in_the_wild(rootpath, language="en"):
     df = df[["path", "label", "language", "dataset", "generator"]]
     print(f"[in_the_wild] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
 
-    df_real = df[df.label == 0].reset_index(drop=True)
-    df_real['dataset'] = 'youtube'
-    df_fake = df[df.label == 1].reset_index(drop=True)
-    return df_real, df_fake
+    train_df, val_df, test_df = split_dataset(df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
 
+    test_df_real = test_df[test_df.label == 0].reset_index(drop=True)
+    test_df_real['dataset'] = 'youtube'
+    test_df_fake = test_df[test_df.label == 1].reset_index(drop=True)
 
-def load_mlaad(fake_root, real_root, language="en"):
+    return train_df, val_df, test_df_real, test_df_fake
+
+def load_mlaad(args, language="en"):
+    fake_root = args.mlaad_fake_root
+    real_root = args.mlaad_real_root
+
     if fake_root is None or real_root is None:
         raise ValueError(
             "MLAAD requires --mlaad_fake_root and --mlaad_real_root to be set."
@@ -172,8 +177,8 @@ def load_mlaad(fake_root, real_root, language="en"):
 
     return df
 
-def load_diffssd(root, language="en"):
-    root = Path(root)
+def load_diffssd(args, language="en"):
+    root = Path(args.diffssd_root)
 
     protocol_file = root / "train_val_test_splits.csv"
 
@@ -196,7 +201,6 @@ DATASET_REGISTRY = {
     "in_the_wild": load_in_the_wild,
     # "mlaad": load_mlaad,
     # "diffssd": load_diffssd,
-
 }
 
 
@@ -207,38 +211,29 @@ def load_dataset(name, args):
                           f"Available: {list(DATASET_REGISTRY.keys())}")
 
     if name == 'asvspoof19':
-        return load_asvspoof19(args.asv19_root)
+        return load_asvspoof19(args)
 
     if name == 'asvspoof5':
-        return load_asvspoof5(args.asv5_root)
+        return load_asvspoof5(args)
 
     if name == "in_the_wild":
-        return load_in_the_wild(args.in_the_wild_root)
+        return load_in_the_wild(args)
 
     # if name == "mlaad":
-    #     return load_mlaad(args.mlaad_fake_root, args.mlaad_real_root)
+    #     return load_mlaad(args)
 
     # if name == "diffssd":
-    #     return load_diffssd(args.diffssd_root)
-
-    # Other datasets: extend with their own root args in args.py, then pass
-    # them through here.
+    #     return load_diffssd(args)
 
     return DATASET_REGISTRY[name](root=None)
 
-# def load_and_combine(names, args):
-#     """Load and concatenate multiple datasets into a single DataFrame."""
-#     dfs = [load_dataset(name, args) for name in names]
-#     df = pd.concat(dfs, ignore_index=True)
-#     print(f"\nCombined dataset: {len(df)} samples across {df['dataset'].nunique()} "
-#           f"source dataset(s), {df['generator'].nunique()} generator group(s)\n")
-#     return df
 
 def load_and_combine(names, args):
     dfs = []
+    print(names)
     for name in names:
-        real_df, fake_df = load_dataset(name, args)
-        dfs.extend([real_df, fake_df])
+        _, _, test_df_real, test_df_fake = load_dataset(name, args)
+        dfs.extend([test_df_real, test_df_fake])
 
     df = pd.concat(dfs, ignore_index=True)
     return df
