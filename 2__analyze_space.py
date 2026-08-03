@@ -39,9 +39,11 @@ def main(args):
         )
         print(f"Subsampled to {len(test_df)} samples across {test_df[args.group_col].nunique()} groups\n")
 
-    # dataset = BuildDataset(test_df, processor, args.sampling_rate, args.win_len, deterministic=True)
+    print(f"Perturbation: {args.perturbation}, params: {args.perturbation_params}\n")
+
     dataset = BuildDataset(test_df, processor, args.sampling_rate, args.win_len, deterministic=True,
-                           perturbation=args.perturbation, perturbation_params=args.perturbation_params)
+                           perturbation=args.perturbation, perturbation_params=args.perturbation_params,
+                           perturbation_datasets=args.perturbation_datasets)
     data_loader = DataLoader(dataset, batch_size=args.batch_size_test, shuffle=False,
                                num_workers=args.n_workers, prefetch_factor=args.prefetch)
 
@@ -54,15 +56,14 @@ def main(args):
     compute_non_symmetric_divergence(emb_matrix, test_df, args)
     compute_kmd(emb_matrix, test_df, args)
     compute_mmd(emb_matrix, test_df, args)
-    # compute_class_centroids(emb_matrix, test_df, args)
 
 
-conditions = {
-    "clean": ("none", {}),
-    "mp3_32k": ("mp3", {"bitrate": "32k"}),
-    "telephone": ("telephone", {"lowcut": 300, "highcut": 3400, "order": 5}),
-    "white_noise_10db": ("white_noise", {"snr_db": 10}),
-}
+# conditions = {
+#     "clean": ("none", {}),
+#     "mp3_32k": ("mp3", {"bitrate": "32k"}),
+#     "telephone": ("telephone", {"lowcut": 300, "highcut": 3400, "order": 5}),
+#     "white_noise_10db": ("white_noise", {"snr_db": 10}), }
+
 
 if __name__ == "__main__":
 

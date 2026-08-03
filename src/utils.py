@@ -56,3 +56,19 @@ def seed_everything(seed: int):
 def load_config(path):
     with open(path, "r") as f:
         return yaml.safe_load(f)
+
+
+def compute_eer(labels, scores):
+    """
+    Standard EER via the ROC curve.
+    labels : 1 = spoof/positive class, 0 = bonafide
+    scores : higher score = more "spoof"-like (e.g. P(spoof))
+    Returns (eer, threshold) with eer in [0, 1].
+    """
+    from sklearn.metrics import roc_curve
+
+    fpr, tpr, thresholds = roc_curve(labels, scores, pos_label=1)
+    fnr = 1 - tpr
+    idx = np.nanargmin(np.abs(fnr - fpr))
+    eer = (fpr[idx] + fnr[idx]) / 2
+    return eer, thresholds[idx]

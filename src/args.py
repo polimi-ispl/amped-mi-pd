@@ -103,24 +103,29 @@ def get_analysis_args():
                               "embeddings are extracted from the plain "
                               "pretrained backbone.")
 
-    parser.add_argument("--subsample_n", type=int, default=None,
-                         help="Cap samples per group (args.group_col) for faster exploratory runs.")
     parser.add_argument("--group_col", type=str, default="dataset",
                          help="Column used to group samples for analysis.")
 
-    parser.add_argument("--ref_sources", type=str, nargs=2, default=None,
-                         help="Two references real-real axis for the centroid-angle analysis. "
-                              "If omitted, angle analysis is skipped.")
-    
+    parser.add_argument("--subsample_n", type=int, default=None,
+                         help="Cap samples per group (args.group_col) for faster exploratory runs.")
+
     parser.add_argument("--perturbation", type=str, default="none",
-                        choices=["none", "mp3", "white_noise", "colored_noise", "telephone"],
+                        choices=["none", "mp3", "aac", "opus", "white_noise", "colored_noise", "bandpass", "lowpass", "highpass"],
                         help="Perturbation to apply to the audio before extracting embeddings.")
+
     parser.add_argument("--perturbation_params", type=str, default="{}",
                         help="Perturbation parameters. In the YAML config, provide this as a native mapping "
                           "(e.g. mp3 -> 'bitrate: 32k' / "
+                          "aac -> 'bitrate: 32k' / "
+                          "opus -> 'bitrate: 32k' / "
                           "white_noise -> 'snr_db: 10' / "
                           "colored_noise -> 'color: pink' / 'snr_db: 10' / "
-                          "telephone -> 'lowcut: 300' / 'highcut: 3400' / 'order: 5' "
+                          "bandpass -> 'lowcut: 300' / 'highcut: 3400' / 'order: 5' "
+                          "lowpass -> 'cutoff: 3000' / 'order: 5' "
+                          "highpass -> 'cutoff: 300' / 'order: 5' "
                           "under 'perturbation_params:'). ")
+
+    parser.add_argument( "--perturbation_datasets", nargs="+", default=None,
+                         help="Datasets on which to apply perturbation")
 
     return parser.parse_args()

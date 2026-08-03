@@ -20,12 +20,42 @@ def mp3_compress(signal, sr, bitrate):
     sr = perturbed.frame_rate
     return signal, sr
 
+
+def aac_compress(signal, sr, bitrate):
+    int16 = np.clip(signal * 32767, -32768, 32767).astype(np.int16)
+    audio = AudioSegment(int16.tobytes(), frame_rate=sr, sample_width=2, channels=1)
+    buffer = io.BytesIO()
+    audio.export(buffer, format="adts", bitrate=bitrate, codec="aac")
+    buffer.seek(0)
+    perturbed = AudioSegment.from_file(buffer, format="adts")
+    samples = np.array(perturbed.get_array_of_samples()).astype(np.float32)
+    samples /= np.max(np.abs(samples)) + 1e-12
+    signal = samples
+    sr = perturbed.frame_rate
+    return signal, sr
+
+
+def opus_compress(signal, sr, bitrate):
+    int16 = np.clip(signal * 32767, -32768, 32767).astype(np.int16)
+    audio = AudioSegment(int16.tobytes(), frame_rate=sr, sample_width=2, channels=1)
+    buffer = io.BytesIO()
+    audio.export(buffer, format="opus", bitrate=bitrate, codec="libopus")
+    buffer.seek(0)
+    perturbed = AudioSegment.from_file(buffer, format="opus")
+    samples = np.array(perturbed.get_array_of_samples()).astype(np.float32)
+    samples /= np.max(np.abs(samples)) + 1e-12
+    signal = samples
+    sr = perturbed.frame_rate
+    return signal, sr
+
+
 def add_white_noise(signal, sr, snr_db):
     signal_power = np.mean(signal ** 2)
     noise_power = signal_power / (10 ** (snr_db / 10))
     noise = np.random.normal(0, np.sqrt(noise_power), signal.shape)
     signal = signal + noise
     return signal, sr
+
 
 def add_colored_noise(signal, sr, snr_db, color="pink"):
     n_samples = len(signal)
@@ -53,11 +83,23 @@ def add_colored_noise(signal, sr, snr_db, color="pink"):
     return signal, sr
 
 
-def telephone_bandpass(signal, sr, lowcut=300, highcut=3400, order=5):
+def bandpass_filter(signal, sr, lowcut=300, highcut=3400, order=5):
     nyq = 0.5 * sr
     low = lowcut / nyq
     high = highcut / nyq
     b, a = butter(order, [low, high], btype='band')
+    return lfilter(b, a, signal), sr
+
+
+def lowpass_filter(signal, sr, cutoff=3000, order=5):
+    nyq = 0.5 * sr
+    b, a = butter(order, cutoff / nyq, btype='low')
+    return lfilter(b, a, signal), sr
+
+
+def highpass_filter(signal, sr, cutoff=300, order=5):
+    nyq = 0.5 * sr
+    b, a = butter(order, cutoff / nyq, btype='high')
     return lfilter(b, a, signal), sr
 
 
@@ -67,17 +109,34 @@ def apply_perturbation(signal, sr, method="none", params=None):
     if method == "mp3":
         signal, sr = mp3_compress(signal, sr, params["bitrate"])
 
+    elif method == "aac":
+        signal, sr = aac_compress(signal, sr, params["bitrate"])
+
+    elif method == "opus":
+        signal, sr = opus_compress(signal, sr, params["bitrate"])
+
     elif method == "white_noise":
         signal, sr = add_white_noise(signal, sr, params["snr_db"])
 
     elif method == "colored_noise":
         signal, sr = add_colored_noise(signal, sr, params["snr_db"], params["color"])
 
-    elif method == "telephone":
-        signal, sr = telephone_bandpass(
-            signal, sr, params["lowcut"],params["highcut"], params["order"]
+    elif method == "bandpass":
+        signal, sr = bandpass_filter(
+            signal, sr, params["lowcut"], params["highcut"], params["order"]
         )
-    
+
+    elif method == "lowpass":
+        signal, sr = lowpass_filter(
+            signal, sr, params["cutoff"], params["order"]
+        )
+
+    elif method == "highpass":
+        signal, sr = highpass_filter(
+            signal, sr, params["cutoff"], params["order"]
+        )
+
+
     elif method == "none":
         pass
     else:

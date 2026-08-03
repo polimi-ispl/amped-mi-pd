@@ -115,49 +115,6 @@ def compute_non_symmetric_divergence(emb_matrix, df, args, chunk_size=4096):
     return pd.DataFrame(div_matrix, index=names, columns=names)
 
 
-def compute_class_centroids(emb_matrix, df, args):
-    """
-    Pick two real-real sources as a reference axis, then report
-    the angle of every other source's centroid relative
-    to that axis. Pass --ref_sources <name1> <name2> to enable.
-    """
-    grouped = _group_embeddings(emb_matrix, df, args.group_col)
-    centroids = {g: emb.mean(axis=0) for g, emb in grouped.items()}
-
-    if not args.ref_sources:
-        print("No --ref_sources given, skipping centroid-angle analysis.")
-        return centroids
-
-    ref_a, ref_b = args.ref_sources
-    if ref_a not in centroids or ref_b not in centroids:
-        print(f"Reference sources {args.ref_sources} not found among "
-              f"groups {list(centroids.keys())}; skipping angle analysis.")
-        return centroids
-
-    ref_axis = centroids[ref_b] - centroids[ref_a]
-    ref_axis /= np.linalg.norm(ref_axis)
-
-    angles = {}
-    for g, c in centroids.items():
-        if g in (ref_a, ref_b):
-            angles[g] = 0.0
-            continue
-        vec = c - centroids[ref_a]
-        norm = np.linalg.norm(vec)
-        if norm == 0:
-            continue
-        vec /= norm
-        cos_theta = np.clip(np.dot(vec, ref_axis), -1.0, 1.0)
-        angles[g] = np.degrees(np.arccos(cos_theta))
-
-    print(f"\nGenerators sorted by angle from the {ref_a}-{ref_b} axis:")
-    for g, angle in sorted(angles.items(), key=lambda x: x[1]):
-        print(f"  {g}: {angle:.2f} degrees")
-    print()
-
-    return centroids
-
-
 def _save_heatmap(matrix, names, args, subdir, xlabel, ylabel, cmap="viridis"):
     n = len(names)
     plt.figure(figsize=(max(8, n), max(6, n * 0.75)))

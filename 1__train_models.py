@@ -80,7 +80,7 @@ def main(args):
                 "optimizer_state_dict": optimizer.state_dict(),
                 "min_loss": min_loss,
                 "args": vars(args),
-            }, output_path / f"best_model.pth")
+            }, output_path / f"best_model_FT.pth")
         else:
             early_stopping += 1
 

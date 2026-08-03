@@ -293,7 +293,7 @@ class BuildDataset(Dataset):
     """
 
     def __init__(self, df, processor, sampling_rate, win_len, deterministic=False,
-                 perturbation="none", perturbation_params=None):
+                 perturbation="none", perturbation_params=None, perturbation_datasets=None):
         self.df = df.reset_index(drop=True)
         self.processor = processor
         self.sampling_rate = sampling_rate
@@ -301,6 +301,7 @@ class BuildDataset(Dataset):
         self.deterministic = deterministic
         self.perturbation = perturbation
         self.perturbation_params = perturbation_params
+        self.perturbation_datasets = perturbation_datasets
 
     def __len__(self):
         return len(self.df)
@@ -333,14 +334,14 @@ class BuildDataset(Dataset):
             speech_tensor = torch.mean(speech_tensor, dim=0, keepdim=True)
         speech_tensor = speech_tensor.squeeze(0)  # (T,)
 
-
-        signal = speech_tensor.numpy().astype(np.float32)
-        signal, sr = apply_perturbation(
-            signal, sr,
-            method=self.perturbation,
-            params=self.perturbation_params
-        )
-        speech_tensor = torch.from_numpy(signal).float()
+        if (self.perturbation_datasets is None or row["dataset"] in self.perturbation_datasets):
+            signal = speech_tensor.numpy().astype(np.float32)
+            signal, sr = apply_perturbation(
+                signal, sr,
+                method=self.perturbation,
+                params=self.perturbation_params
+            )
+            speech_tensor = torch.from_numpy(signal).float()
 
         if sr != self.sampling_rate:
             resampler = torchaudio.transforms.Resample(sr, self.sampling_rate)
@@ -354,3 +355,11 @@ class BuildDataset(Dataset):
                                     # batch dim the processor adds
 
         return inputs, row["label"]
+
+
+# from scipy.signal import stft
+# import matplotlib.pyplot as plt
+#
+# f, t, Zxx = stft(signal, fs=sr, nperseg=512)
+# plt.imshow(20 * np.log10(np.abs(Zxx) + 1e-10), origin='lower', aspect='auto')
+# plt.show()

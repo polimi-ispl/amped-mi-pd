@@ -106,6 +106,29 @@ def validation_loop(data_loader, model, criterion, device):
 
 
 @torch.no_grad()
+def run_inference(data_loader, model, device):
+    """
+    Runs the model over a dataloader and collects ground-truth labels and
+    spoof-class probabilities (softmax over the 2 logits), for AUC/EER computation.
+    Labels convention (see data_utils): 0 = bonafide, 1 = spoof.
+    """
+    all_labels, all_scores = [], []
+    model.eval()
+
+    for batch_x, batch_y in tqdm(data_loader, total=len(data_loader)):
+        batch_x = batch_x.to(device)
+        logits, _ = model(batch_x)
+        probs = torch.softmax(logits, dim=1)[:, 1]  # P(spoof)
+
+        all_labels.append(batch_y.view(-1).numpy())
+        all_scores.append(probs.cpu().numpy())
+
+    labels = np.concatenate(all_labels)
+    scores = np.concatenate(all_scores)
+    return labels, scores
+
+
+@torch.no_grad()
 def extract_embeddings(model, data_loader, device):
     all_embeddings = []
     model.eval()
