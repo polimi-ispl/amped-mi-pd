@@ -19,6 +19,7 @@ class W2VClassifier(nn.Module):
         self.fc2 = nn.Linear(128, 2)
 
     def apply_freezing(self, freeze: str):
+        self.freeze_mode = freeze
         for p in self.parameters():
             p.requires_grad = True
 
@@ -33,6 +34,12 @@ class W2VClassifier(nn.Module):
                 p.requires_grad = False
         else:
             raise ValueError(f"Unknown freeze option: {freeze}")
+
+    def train(self, mode=True):
+        super().train(mode)
+        if mode and getattr(self, "freeze_mode", None) == "backbone":
+            self.pretrained_model.eval()
+        return self
 
     def check_freezing(self):
         frozen = sum(p.numel() for p in self.parameters() if not p.requires_grad)

@@ -1,16 +1,6 @@
 """
 Dataset loading.
 
-Every loader returns a DataFrame with a fixed schema:
-    path      : str  - path to the audio file
-    label     : int  - 0 = real/bona fide, 1 = synthetic/spoof
-    language  : str
-    dataset   : str  - name of the source dataset (e.g. "mlaad", "librispeech")
-    generator : str  - fine-grained source: TTS/vocoder system name for fakes,
-                        or the dataset name itself for real audio
-
-Add a new dataset by writing a `load_<name>(root, ...) -> pd.DataFrame` function
-and registering it in DATASET_REGISTRY.
 """
 
 import os
@@ -19,30 +9,34 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from src.perturbations import apply_perturbation
+import random
+
+
+def stratified_subsample(df, target_n, strat_col="generator", seed=42):
+    """
+    Subsamples df down to target_n rows, preserving the relative proportions of strat_col.
+    """
+    if target_n is None or target_n >= len(df):
+        return df
+    subsampled, _ = train_test_split(df, train_size=target_n, stratify=df[strat_col], random_state=seed)
+    return subsampled.reset_index(drop=True)
 
 
 def load_asvspoof19(args, language="en"):
     root = Path(args.asv19_root)
 
     splits = {
-        "train": (
-            root / "ASVspoof2019_LA_train" / "flac",
-            root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.train.trn.txt",
-        ),
-        "dev": (
-            root / "ASVspoof2019_LA_dev" / "flac",
-            root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.dev.trl.txt",
-        ),
-        "eval": (
-            root / "ASVspoof2019_LA_eval" / "flac",
-            root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.eval.trl.txt",
-        ),
+        "train": (root / "ASVspoof2019_LA_train" / "flac",
+                  root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.train.trn.txt"),
+        "dev": (root / "ASVspoof2019_LA_dev" / "flac",
+                root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.dev.trl.txt"),
+        "eval": (root / "ASVspoof2019_LA_eval" / "flac",
+                 root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.eval.trl.txt"),
     }
 
-    dfs = []
+    dfs = {}
     for split, (audio_dir, protocol_file) in splits.items():
         df = pd.read_csv(protocol_file, sep=r"\s+", header=None)
-
         df["path"] = df[1].apply(lambda x: str(audio_dir / f"{x}.flac"))
         df["label"] = df[4].map({"bonafide": 0, "spoof": 1})
         df["language"] = language
@@ -50,38 +44,31 @@ def load_asvspoof19(args, language="en"):
         df["split"] = split
         df["generator"] = df.apply(lambda r: "real" if r["label"] == 0 else r[3], axis=1)
 
-        # dfs.append(df[["path", "label", "language", "dataset", "generator", "split"]])
-        dfs.append(df[["path", "label", "language", "dataset", "generator"]])
+        dfs[split] = df[["path", "label", "language", "dataset", "generator"]]
 
-    df = pd.concat(dfs, ignore_index=True)
-    print(f"[asvspoof19] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
+    meta_df = pd.concat([dfs["train"], dfs["dev"]], ignore_index=True)
+    meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
+    train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df["generator"])
 
-    train_df, val_df, test_df = split_dataset(df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
+    df_test = dfs["eval"].copy()
+    test_df_real = df_test[df_test.label == 0].reset_index(drop=True)
+    test_df_real["dataset"] = "vctk"
+    test_df_real["corpus"] = "asvspoof19"
+    test_df_fake = df_test[df_test.label == 1].reset_index(drop=True)
+    test_df_fake["corpus"] = "asvspoof19"
 
-    test_df_real = test_df[test_df.label == 0].reset_index(drop=True)
-    test_df_real['dataset'] = 'vctk'
-    test_df_fake = test_df[test_df.label == 1].reset_index(drop=True)
+    print(f"ASVspoof 2019 -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(df_test)}")
 
     return train_df, val_df, test_df_real, test_df_fake
 
 def load_asvspoof5(args, language="en"):
     root = Path(args.asv5_root)
     splits = {
-        "train": (
-            root / "flac_T",
-            root / "ASVspoof5.train.tsv",
-        ),
-        "dev": (
-            root / "flac_D",
-            root / "ASVspoof5.dev.track_1.tsv",
-        ),
-        "eval": (
-            root / "flac_E_eval",
-            root / "ASVspoof5.eval.track_1.tsv",
-        ),
-    }
+        "train": (root / "flac_T", root / "ASVspoof5.train.tsv"),
+        "dev": (root / "flac_D", root / "ASVspoof5.dev.track_1.tsv"),
+        "eval": (root / "flac_E_eval", root / "ASVspoof5.eval.track_1.tsv"), }
 
-    dfs = []
+    dfs = {}
     for split, (audio_dir, tsv_file) in splits.items():
         df = pd.read_csv(tsv_file, sep=" ", header=None)
         df["path"] = df[1].apply(lambda x: str(audio_dir / f"{x}.flac"))
@@ -92,18 +79,61 @@ def load_asvspoof5(args, language="en"):
         df["generator"] = df.apply(lambda r: "real" if r["label"] == 0 else r[7], axis=1)
         df = df[df[3] == '-']
 
-        dfs.append(df[["path", "label", "language", "dataset", "generator"]])
+        dfs[split] = df[["path", "label", "language", "dataset", "generator"]]
 
-    df = pd.concat(dfs, ignore_index=True)
-    print(f"[asvspoof5] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
+    meta_df = pd.concat([dfs["train"], dfs["dev"]], ignore_index=True)
+    meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
+    train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df["generator"])
 
-    train_df, val_df, test_df = split_dataset(df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
-
-    test_df_real = test_df[test_df.label == 0].reset_index(drop=True)
+    df_test = dfs["eval"].copy()
+    df_test["language"] = language
+    df_test["dataset"] = "asvspoof5"
+    test_df_real = df_test[df_test.label == 0].reset_index(drop=True)
     test_df_real['dataset'] = 'mls'
-    test_df_fake = test_df[test_df.label == 1].reset_index(drop=True)
+    test_df_real["corpus"] = "asvspoof5"
+    test_df_fake = df_test[df_test.label == 1].reset_index(drop=True)
+    test_df_fake["corpus"] = "asvspoof5"
+
+    print(f"ASVspoof 5 -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(df_test)}")
 
     return train_df, val_df, test_df_real, test_df_fake
+
+def load_spoofceleb(args, language="en"):
+    root = Path(args.spoofceleb_root)
+
+    df_train = pd.read_csv(os.path.join(root, "metadata/train.csv"), sep=',')
+    df_train['label'] = df_train['attack'].apply(lambda x: 0 if x == 'a00' else 1)
+    df_train['path'] = df_train['file'].apply(lambda x: os.path.join(root, "flac/train", f"{x}"))
+
+    df_dev = pd.read_csv(os.path.join(root, "metadata/development.csv"), sep=',')
+    df_dev['label'] = df_dev['attack'].apply(lambda x: 0 if x == 'a00' else 1)
+    df_dev['path'] = df_dev['file'].apply(lambda x: os.path.join(root, "flac/development", f"{x}"))
+
+    df_test = pd.read_csv(os.path.join(root, "metadata/evaluation.csv"), sep=',')
+    df_test['label'] = df_test['attack'].apply(lambda x: 0 if x == 'a00' else 1)
+    df_test['path'] = df_test['file'].apply(lambda x: os.path.join(root, "flac/evaluation", f"{x}"))
+
+    for df in [df_train, df_dev, df_test]:
+        df["generator"] = df["attack"].astype(str).replace({"a00": "real"})
+
+    meta_df = pd.concat([df_train, df_dev], ignore_index=True)
+    meta_df["language"] = language
+    meta_df["dataset"] = "spoofceleb"
+    meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
+    train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df['generator'])
+
+    df_test["language"] = language
+    df_test["dataset"] = "spoofceleb"
+    test_df_real = df_test[df_test.label == 0].reset_index(drop=True)
+    test_df_real['dataset'] = 'voxceleb'
+    test_df_real["corpus"] = "spoofceleb"
+    test_df_fake = df_test[df_test.label == 1].reset_index(drop=True)
+    test_df_fake["corpus"] = "spoofceleb"
+
+    print(f"SpoofCeleb -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(df_test)}")
+
+    return train_df, val_df, test_df_real, test_df_fake
+
 
 def load_in_the_wild(args, language="en"):
     df = pd.read_csv(os.path.join(args.in_the_wild_root, "meta.csv"))
@@ -118,13 +148,12 @@ def load_in_the_wild(args, language="en"):
     df = df[["path", "label", "language", "dataset", "generator"]]
     print(f"[in_the_wild] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
 
-    train_df, val_df, test_df = split_dataset(df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
+    # train_df, val_df, test_df = split_dataset(df, val_size=args.val_size, test_size=args.test_size, seed=args.seed)
+    # test_df_real = test_df[test_df.label == 0].reset_index(drop=True)
+    # test_df_real['dataset'] = 'youtube'
+    # test_df_fake = test_df[test_df.label == 1].reset_index(drop=True)
 
-    test_df_real = test_df[test_df.label == 0].reset_index(drop=True)
-    test_df_real['dataset'] = 'youtube'
-    test_df_fake = test_df[test_df.label == 1].reset_index(drop=True)
-
-    return train_df, val_df, test_df_real, test_df_fake
+    return df
 
 def load_mlaad(args, language="en"):
     fake_root = args.mlaad_fake_root
@@ -198,7 +227,8 @@ def load_diffssd(args, language="en"):
 DATASET_REGISTRY = {
     "asvspoof19": load_asvspoof19,
     "asvspoof5": load_asvspoof5,
-    "in_the_wild": load_in_the_wild,
+    "spoofceleb": load_spoofceleb,
+    # "in_the_wild": load_in_the_wild,
     # "mlaad": load_mlaad,
     # "diffssd": load_diffssd,
 }
@@ -216,8 +246,11 @@ def load_dataset(name, args):
     if name == 'asvspoof5':
         return load_asvspoof5(args)
 
-    if name == "in_the_wild":
-        return load_in_the_wild(args)
+    if name == 'spoofceleb':
+        return load_spoofceleb(args)
+
+    # if name == "in_the_wild":
+    #     return load_in_the_wild(args)
 
     # if name == "mlaad":
     #     return load_mlaad(args)
@@ -237,40 +270,6 @@ def load_and_combine(names, args):
 
     df = pd.concat(dfs, ignore_index=True)
     return df
-
-def split_dataset(df, val_size, test_size, seed, stratify_cols=("label", "generator"),):
-    """
-    Split a dataframe into train/validation/test.
-    """
-    assert val_size + test_size < 1.0
-    strat_cols = list(stratify_cols)
-
-    try:
-        strat = df[strat_cols] if len(strat_cols) > 1 else df[strat_cols[0]]
-
-        # First split: train vs (val + test)
-        train_df, temp_df = train_test_split( df, test_size=val_size + test_size, stratify=strat, random_state=seed)
-
-        # Second split: val vs test
-        temp_strat = (temp_df[strat_cols] if len(strat_cols) > 1 else temp_df[strat_cols[0]])
-        val_df, test_df = train_test_split( temp_df, test_size=test_size / (val_size + test_size), stratify=temp_strat, random_state=seed)
-
-    except ValueError:
-        print("Stratification by (label, generator) failed (some group too small); "
-            "falling back to stratifying by label only.")
-
-        train_df, temp_df = train_test_split(df, test_size=val_size + test_size,  stratify=df["label"], random_state=seed)
-        val_df, test_df = train_test_split(temp_df, test_size=test_size / (val_size + test_size), stratify=temp_df["label"], random_state=seed)
-
-    return train_df, val_df, test_df
-
-
-def subsample_for_analysis(df, n_per_group, group_col="dataset", seed=42):
-    """Utility to keep UMAP/divergence runs fast. Samples up to n_per_group
-    rows per group_col value, then keeps only n_groups of those groups.
-    """
-    df = (df.groupby(group_col, group_keys=False).sample(n=n_per_group, random_state=seed, replace=False))
-    return df.reset_index(drop=True)
 
 
 # ------------------------------------------------------------------------------
@@ -292,7 +291,7 @@ class BuildDataset(Dataset):
     deterministic=True  -> fixed centered crop (use for validation/test)
     """
 
-    def __init__(self, df, processor, sampling_rate, win_len, deterministic=False,
+    def __init__(self, df, processor, sampling_rate, win_len, deterministic=False, is_training=False,
                  perturbation="none", perturbation_params=None, perturbation_datasets=None):
         self.df = df.reset_index(drop=True)
         self.processor = processor
@@ -302,6 +301,10 @@ class BuildDataset(Dataset):
         self.perturbation = perturbation
         self.perturbation_params = perturbation_params
         self.perturbation_datasets = perturbation_datasets
+
+        self.is_training = is_training
+        self.real_indices = self.df.index[self.df["label"] == 0].tolist()
+        self.fake_indices = self.df.index[self.df["label"] == 1].tolist()
 
     def __len__(self):
         return len(self.df)
@@ -327,7 +330,17 @@ class BuildDataset(Dataset):
         return x[start: start + self.win_len]
 
     def __getitem__(self, idx):
-        row = self.df.iloc[idx]
+
+        if self.is_training:
+            if idx % 2 == 0:
+                selected_idx = random.choice(self.real_indices)
+            else:
+                selected_idx = random.choice(self.fake_indices)
+
+            row = self.df.iloc[selected_idx]
+        else:
+            row = self.df.iloc[idx]
+
         speech_tensor, sr = torchaudio.load(row["path"])
 
         if speech_tensor.size(0) > 1:

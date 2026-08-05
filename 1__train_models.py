@@ -28,14 +28,14 @@ def main(args):
               "task-specific space rather than the general-purpose pretrained one. \n")
 
     # DATA
-    if args.train_dataset == ["asv19"]:
+    if args.train_dataset == ["asvspoof19"]:
         train_df, val_df, _TR, _TF  = load_asvspoof19(args)
-    elif args.train_dataset == ["asv5"]:
+    elif args.train_dataset == ["asvspoof5"]:
         train_df, val_df, _TR, _TF  = load_asvspoof5(args)
-    elif args.train_dataset == ["itw"]:
-        train_df, val_df, _TR, _TF  = load_in_the_wild(args)
+    elif args.train_dataset == ["spoofceleb"]:
+        train_df, val_df, _TR, _TF  = load_spoofceleb(args)
     else:
-        print("ERROR: unknown dataset\n")
+        print("ERROR: dataset not supported\n")
 
     print(f"Train samples: {len(train_df)} | Validation samples: {len(val_df)}\n")
 
@@ -43,14 +43,18 @@ def main(args):
     train_loader = DataLoader(train_set, batch_size=args.batch_size_train, shuffle=True,
                                 num_workers=args.n_workers, prefetch_factor=args.prefetch)
 
-    val_set = BuildDataset(val_df, processor, args.sampling_rate, args.win_len, deterministic=True)
+    val_set = BuildDataset(val_df, processor, args.sampling_rate, args.win_len,  deterministic=True)
     val_loader = DataLoader(val_set, batch_size=args.batch_size_val, shuffle=False,
                               num_workers=args.n_workers, prefetch_factor=args.prefetch)
 
     # OPTIM
     optimizer = build_optimizer(model, args.learning_rate, args.backbone_lr)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min")
-    criterion = torch.nn.CrossEntropyLoss()
+
+    class_counts = torch.bincount(torch.tensor(train_df["label"].values))
+    weights = 1.0 / class_counts.float()
+    weights = weights / weights.sum()
+    criterion = torch.nn.CrossEntropyLoss( weight=weights.to(device))
 
     output_path = Path(args.checkpoint_dir) / f"{args.model}_{'-'.join(args.train_dataset)}"
     output_path.mkdir(parents=True, exist_ok=True)
@@ -68,8 +72,8 @@ def main(args):
         val_loss, val_acc = validation_loop(val_loader, model, criterion, device)
         scheduler.step(val_loss)
 
-        print(f"Training Loss: {train_loss:.6f} | Training Accuracy: {train_acc:.2f}%")
-        print(f"Validation Loss: {val_loss:.6f} | Validation Accuracy: {val_acc:.2f}%\n")
+        print(f"Training Loss: {train_loss:.6f} | Training BA: {train_acc:.2f}%")
+        print(f"Validation Loss: {val_loss:.6f} | Validation BA: {val_acc:.2f}%\n")
 
         if val_loss < min_loss:
             print(f"New best model on epoch {epoch}")
@@ -80,7 +84,7 @@ def main(args):
                 "optimizer_state_dict": optimizer.state_dict(),
                 "min_loss": min_loss,
                 "args": vars(args),
-            }, output_path / f"best_model_FT.pth")
+            }, output_path / f"best_val_loss_v2.pth")
         else:
             early_stopping += 1
 

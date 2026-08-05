@@ -2,15 +2,16 @@ import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
 
+from pathlib import Path
 import pandas as pd
 from torch.utils.data import DataLoader
 from sklearn.metrics import roc_auc_score
 
 from src.args import get_eval_args
 from src.utils import seed_everything, get_device, load_config, compute_eer
-from src.data_utils import load_and_combine, BuildDataset
+from src.data_utils import stratified_subsample, load_and_combine, BuildDataset
 from src.model_utils import load_model, run_inference
-
+import sys
 
 def evaluate_on(df, name, model, processor, args, device):
     """Runs the model on `df` (already containing 'path'/'label') and prints AUC/EER."""
@@ -30,24 +31,40 @@ def evaluate_on(df, name, model, processor, args, device):
 def main(args):
     device = get_device(args.gpu)
 
-    print(f"Model: {args.model}")
-    print(f"Checkpoint: {args.checkpoint_path}")
+    print(f"\nModel: {args.model}")
+    print(f"Train corpus: {args.train_corpus}")
     print(f"Test datasets: {args.test_datasets}\n")
 
     # MODEL
+    if args.checkpoint_path is None:
+        print("Failed to provide a checkpoint. Please define --checkpoint_path \n")
+        sys.exit()
+
     model, processor, _, _ = load_model(args.model, checkpoint_path=args.checkpoint_path)
     model = model.to(device)
 
     # DATA + EVAL, one dataset at a time (each dataset's own held-out test split)
     results = []
-    all_dfs = []
 
-    print(f"{'Dataset':15s} | {'N':>7s} | {'AUC':>6s} | {'EER':>7s}")
+    print(f"\n{'Dataset':15s} | {'N':>7s} | {'AUC':>6s} | {'EER':>7s}")
     print("-" * 45)
+
     for name in args.test_datasets:
         df = load_and_combine([name], args)
+        if args.subsample_n is not None:
+            print(f"Subsampling {name} to {args.subsample_n} per corpus.")
+            df = stratified_subsample(df, args.subsample_n, seed=42).reset_index(drop=True)
         results.append(evaluate_on(df, name, model, processor, args, device))
-        all_dfs.append(df)
+
+    out_dir = Path(args.save_path) / "eval"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"eval_{args.model}_train-{args.train_corpus}.csv"
+
+    results_df = pd.DataFrame(results)
+    results_df.insert(0, "train_corpus", args.train_corpus)
+    results_df.insert(0, "model", args.model)
+    results_df.to_csv(out_path, index=False)
+    print(f"\nSaved results -> {out_path}")
 
     return results
 

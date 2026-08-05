@@ -8,9 +8,10 @@ MODEL_CHOICES = ["w2v-base", "w2v-large", "xlsr"]
 
 # Names to pass to --train_dataset
 DATASET_CHOICES = [
-    "asv19",
-    "asv5",
-    "itw",
+    "asvspoof19",
+    "asvspoof5",
+    "spoofceleb",
+    # "in_the_wild",
     # "mlaad",
     # "diffssd",
 ]
@@ -34,7 +35,9 @@ def base_parser():
 
     # Data
     p.add_argument("--val_size", type=float, default=0.1)
-    p.add_argument("--test_size", type=float, default=0.2)
+    p.add_argument("--max_train_size", type=int, default=None,
+                    help="Subsample each dataset's (train+dev) pool down to this many "
+                         "rows before the train/val split.")
 
     p.add_argument("--n_workers", type=int, default=4)
     p.add_argument("--prefetch", type=int, default=2)
@@ -46,9 +49,9 @@ def base_parser():
     # Dataset roots
     p.add_argument("--asv19_root", type=str, default=None, help="Path to ASVspoof2019 LA")
     p.add_argument("--asv5_root", type=str, default=None, help="Path to ASVspoof5")
+    p.add_argument("--spoofceleb_root", type=str, default=None, help="Path to SpoofCeleb")
+
     p.add_argument("--in_the_wild_root", type=str, default=None, help="Path to In The Wild")
-
-
     p.add_argument("--mlaad_fake_root", type=str, default=None, help="Path to MLAAD")
     p.add_argument("--mlaad_real_root", type=str, default=None, help="Path to M-AILABS")
 
@@ -59,17 +62,19 @@ def get_train_args():
     parser = argparse.ArgumentParser(parents=[base_parser()],
                                        description="Train")
 
-    parser.add_argument("--train_dataset", type=str, nargs="+", default="asv19", choices=DATASET_CHOICES)
+    parser.add_argument("--train_dataset", type=str, nargs="+", default="asvspoof19", choices=DATASET_CHOICES)
 
-    parser.add_argument("--batch_size_train", type=int, default=256)
-    parser.add_argument("--batch_size_val", type=int, default=256)
+    parser.add_argument("--batch_size_train", type=int, default=64)
+    parser.add_argument("--batch_size_val", type=int, default=64)
 
     parser.add_argument("--learning_rate", type=float, default=1e-4,
                          help="LR for the classification head (and backbone, "
                               "unless --backbone_lr is set)")
+
     parser.add_argument("--backbone_lr", type=float, default=None,
                          help="Separate LR for the wav2vec2 backbone. "
                               "Defaults to learning_rate / 100 if fine-tuning.")
+
     parser.add_argument("--grad_clip", type=float, default=1.0,
                          help="Max grad norm; wav2vec2 fine-tuning is unstable "
                               "without this. Set <=0 to disable.")
@@ -80,7 +85,7 @@ def get_train_args():
                               "feature_extractor: freeze only the CNN front-end. "
                               "backbone: freeze all of wav2vec2, train head only.")
 
-    parser.add_argument("--nb_epochs", type=int, default=50)
+    parser.add_argument("--nb_epochs", type=int, default=100)
     parser.add_argument("--early_stopping", type=int, default=10)
 
     parser.add_argument("--checkpoint_dir", type=str, default="./checkpoints")
@@ -103,7 +108,7 @@ def get_analysis_args():
                               "embeddings are extracted from the plain "
                               "pretrained backbone.")
 
-    parser.add_argument("--group_col", type=str, default="dataset",
+    parser.add_argument("--group_col", type=str, default="corpus",
                          help="Column used to group samples for analysis.")
 
     parser.add_argument("--subsample_n", type=int, default=None,
@@ -127,5 +132,24 @@ def get_analysis_args():
 
     parser.add_argument( "--perturbation_datasets", nargs="+", default=None,
                          help="Datasets on which to apply perturbation")
+
+    return parser.parse_args()
+
+
+def get_eval_args():
+    parser = argparse.ArgumentParser(parents=[base_parser()],
+                                       description="Evaluate")
+
+    parser.add_argument("--test_datasets", type=str, nargs="+",
+                         default=["asvspoof19", "asvspoof5", "spoofceleb"],
+                         help="Dataset names as registered in DATASET_REGISTRY.")
+
+    parser.add_argument("--batch_size_test", type=int, default=128)
+
+    parser.add_argument("--checkpoint_path", type=str, default=None,
+                         help="Path to the fine-tuned checkpoint to evaluate.")
+
+    parser.add_argument("--train_corpus", type=str, default=None,
+                         help="Name of the corpus this checkpoint was fine-tuned on.")
 
     return parser.parse_args()

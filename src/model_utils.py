@@ -5,6 +5,7 @@ from src.networks import W2VClassifier
 from transformers import Wav2Vec2FeatureExtractor
 from transformers import logging
 logging.set_verbosity_error()
+from sklearn.metrics import balanced_accuracy_score
 
 
 MODEL_NAMES = {
@@ -29,9 +30,8 @@ def load_model(model_key, checkpoint_path=None):
         model.load_state_dict(checkpoint["model_state_dict"])
         start_epoch = checkpoint.get("epoch", 0) + 1
         min_loss = checkpoint.get("min_loss", float("inf"))
-        print(f"Loaded checkpoint: {checkpoint_path} (resuming from epoch {start_epoch})")
-
-    print("\nModel loaded:", model_key)
+        print(f"Loaded checkpoint: {checkpoint_path} (epoch {start_epoch})")
+    print()
     return model, processor, start_epoch, min_loss
 
 
@@ -56,7 +56,10 @@ def build_optimizer(model, learning_rate, backbone_lr=None):
 
 
 def training_loop(train_loader, model, optim, criterion, device, grad_clip=1.0):
-    running_loss, num_correct, num_total = 0.0, 0.0, 0.0
+    running_loss, num_total = 0.0, 0.0
+    all_labels = []
+    all_preds = []
+
     model.train()
 
     for batch_x, batch_y in tqdm(train_loader, total=len(train_loader)):
@@ -70,8 +73,10 @@ def training_loop(train_loader, model, optim, criterion, device, grad_clip=1.0):
         batch_loss = criterion(batch_out, batch_y)
 
         _, batch_pred = batch_out.max(dim=1)
-        num_correct += (batch_pred == batch_y).sum().item()
         running_loss += batch_loss.item() * batch_size
+
+        all_labels.extend(batch_y.detach().cpu().numpy())
+        all_preds.extend(batch_pred.detach().cpu().numpy())
 
         optim.zero_grad()
         batch_loss.backward()
@@ -81,12 +86,17 @@ def training_loop(train_loader, model, optim, criterion, device, grad_clip=1.0):
             )
         optim.step()
 
-    return running_loss / num_total, (num_correct / num_total) * 100
+    balanced_acc = balanced_accuracy_score(all_labels, all_preds)
+    return running_loss / num_total, balanced_acc * 100
 
 
 @torch.no_grad()
 def validation_loop(data_loader, model, criterion, device):
-    running_loss, num_correct, num_total = 0.0, 0.0, 0.0
+    running_loss, num_total = 0.0, 0.0
+
+    all_labels = []
+    all_preds = []
+
     model.eval()
 
     for batch_x, batch_y in tqdm(data_loader, total=len(data_loader)):
@@ -99,10 +109,13 @@ def validation_loop(data_loader, model, criterion, device):
 
         batch_loss = criterion(batch_out, batch_y)
         _, batch_pred = batch_out.max(dim=1)
-        num_correct += (batch_pred == batch_y).sum().item()
         running_loss += batch_loss.item() * batch_size
 
-    return running_loss / num_total, (num_correct / num_total) * 100
+        all_labels.extend(batch_y.detach().cpu().numpy())
+        all_preds.extend(batch_pred.detach().cpu().numpy())
+
+    balanced_acc = balanced_accuracy_score(all_labels, all_preds)
+    return running_loss / num_total, balanced_acc * 100
 
 
 @torch.no_grad()
