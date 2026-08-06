@@ -26,10 +26,18 @@ Task adaptation for RQ3:
   
 ---
 
-## RQ1 
-```
-In progress
-```
+## RQ1: Geometric Coherence
+
+**Result (N=10 corpus pairs, 5 datasets):**
+
+| Metric | Coherence | Details |
+|--------|-----------|---------|
+| **KMD** | ✅ Yes | ρ=0.77–0.89, p≤0.07 across all backbone pairs |
+| **NN-div** | ⚠️ Partial | ρ=0.67 (w2v-base ↔ large, p=0.06); xlsr diverges |
+| **MMD** | ❌ No | ρ≈0.0–0.6, p>0.11; backbone-dependent |
+
+**Preliminary Conclusion:** KMD captures backbone-agnostic corpus relationships; divergence and MMD are architecture-biased. KMD is the candidate for RQ3.
+
 ---
 ## RQ2 
 
@@ -37,14 +45,14 @@ TODO
 
 ---
 
-## RQ3 (Early Result)
+## RQ3 (In progress)
 
-Eval:
+Eval Procedure:
 - Each checkpoint is evaluated on all corpora.
 - Geometry/generalization correlation is computed over directed corpus pairs:
   train corpus → test corpus. Details below.
 
-Correlation:
+Correlation Procedure:
 - Frozen geometry distances are correlated with cross-corpus EER using Spearman rank correlation (ρ).
 - ρ ranges from -1 to +1:
   - +1: strong positive association
