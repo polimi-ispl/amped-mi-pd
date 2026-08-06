@@ -3,35 +3,48 @@
 ## Direction
 
 Research Questions:
-- **RQ1**: Does frozen embedding geometry predict generalization capabilities of a backbone even before training?
-- **RQ2**: Do data selection strategies depend on the chosen backbone?
-- **RQ3**: How fragile is this geometry under realistic degradations? 
+- **RQ1**: Is geometry coherent across backbones?
+- **RQ2**: Is geometry robust under degradation?
+- **RQ3**: Does frozen embedding geometry predict generalization capabilities of a backbone even before training?
 - **RQ4**: Can we identify ad hoc data augmentations to enhance the geometry towards better performance? (if RQ1 holds)
 
 ---
 
-## Current Status
-
-**Dealing with RQ1:**
+## Current Setup
 
 Setup:
 - Backbones: w2v-base, w2v-large, XLSR
-- Corpora: ASVspoof2019, ASVspoof5, SpoofCeleb
+- Corpora: ASVspoof2019, ASVspoof5, SpoofCeleb (+ MLAAD, In-the-Wild -- for RQ1)
 - Frozen geometry matrices computed from the pretrained backbone:
   - NN-divergence (asymmetric)
   - KMD (symmetric)
   - MMD (symmetric)
 
-Task adaptation:
-- Linear probing only (backbone frozen, shallow classifier trained)
+Task adaptation for RQ3:
+- Linear probing (backbone frozen + FC layer). Trying small MLP too (2 FC, ReLU).
 - 3 backbones × 3 training corpora = 9 checkpoints
+  
+---
 
-Evaluation:
+## RQ1 
+```
+In progress
+```
+---
+## RQ2 
+
+TODO
+
+---
+
+## RQ3 (Early Result)
+
+Eval:
 - Each checkpoint is evaluated on all corpora.
 - Geometry/generalization correlation is computed over directed corpus pairs:
   train corpus → test corpus. Details below.
 
-Correlation analysis:
+Correlation:
 - Frozen geometry distances are correlated with cross-corpus EER using Spearman rank correlation (ρ).
 - ρ ranges from -1 to +1:
   - +1: strong positive association
@@ -39,9 +52,6 @@ Correlation analysis:
   - -1: strong negative association
 - Statistical significance is estimated with a permutation test (p-value range: 0–1).
   
----
-
-## RQ1 Early Result
 ```
 In progress
 ```
