@@ -15,8 +15,9 @@ class W2VClassifier(nn.Module):
         self.pretrained_model = Wav2Vec2Model.from_pretrained(model_checkpoint)
         hidden_size = self.pretrained_model.config.hidden_size
 
-        self.fc1 = nn.Linear(hidden_size, 128)
-        self.fc2 = nn.Linear(128, 2)
+        self.fc1 = nn.Linear(hidden_size, 2)
+        # self.fc1 = nn.Linear(hidden_size, 128)
+        # self.fc2 = nn.Linear(128, 2)
 
     def apply_freezing(self, freeze: str):
         self.freeze_mode = freeze
@@ -52,6 +53,7 @@ class W2VClassifier(nn.Module):
 
     def forward(self, x):
         pooled = self.get_embedding(x)
-        reduced = F.relu(self.fc1(pooled))
-        logits = self.fc2(reduced)
+        # reduced = F.relu(self.fc1(pooled))
+        # logits = self.fc2(reduced)
+        logits = self.fc1(pooled)
         return logits, pooled

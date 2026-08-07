@@ -12,7 +12,7 @@ def main(args):
     device = get_device(args.gpu)
 
     print(f"Model: {args.model}")
-    print(f"Train datasets: {args.train_dataset}")
+    print(f"Train datasets: {args.train_datasets}")
     print(f"Freeze strategy: {args.freeze}\n")
 
     # MODEL
@@ -28,11 +28,11 @@ def main(args):
               "task-specific space rather than the general-purpose pretrained one. \n")
 
     # DATA
-    if args.train_dataset == ["asvspoof19"]:
+    if args.train_datasets == ["asvspoof19"]:
         train_df, val_df, _TR, _TF  = load_asvspoof19(args)
-    elif args.train_dataset == ["asvspoof5"]:
+    elif args.train_datasets == ["asvspoof5"]:
         train_df, val_df, _TR, _TF  = load_asvspoof5(args)
-    elif args.train_dataset == ["spoofceleb"]:
+    elif args.train_datasets == ["spoofceleb"]:
         train_df, val_df, _TR, _TF  = load_spoofceleb(args)
     else:
         print("ERROR: dataset not supported\n")
@@ -56,7 +56,7 @@ def main(args):
     weights = weights / weights.sum()
     criterion = torch.nn.CrossEntropyLoss( weight=weights.to(device))
 
-    output_path = Path(args.checkpoint_dir) / f"{args.model}_{'-'.join(args.train_dataset)}"
+    output_path = Path(args.checkpoint_dir) / f"{args.model}_{'-'.join(args.train_datasets)}"
     output_path.mkdir(parents=True, exist_ok=True)
 
     best_epoch = start_epoch
@@ -84,7 +84,7 @@ def main(args):
                 "optimizer_state_dict": optimizer.state_dict(),
                 "min_loss": min_loss,
                 "args": vars(args),
-            }, output_path / f"best_val_loss_v2.pth")
+            }, output_path / f"best_val_loss_v1_retrain.pth")
         else:
             early_stopping += 1
 

@@ -1,9 +1,7 @@
 """
 Correlates:
-  - frozen NN-divergence(train_corpus, test_corpus)  [from 2__analyze_space.py,
-    run with --group_col corpus --perturbation none, no checkpoint]
-  - post-fine-tuning EER(train_corpus -> test_corpus) [from 3__eval_models.py's
-    per-train-corpus result CSVs]
+  - frozen geometry metrics (train_domain, test_domain)
+  - post-fine-tuning EER(train_domain -> test_domain)
 """
 
 import argparse
@@ -14,34 +12,32 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 
-def load_divergence_matrix(save_path, model, metric="divergence", group_col="corpus", sample_n=10000, perturbation="none"):
+def load_divergence_matrix(save_path, model, metric="divergence", group_col="dataset", sample_n=10000, perturbation="none"):
     path = Path(save_path) / model / metric / f"{metric}_{group_col}_{sample_n}_{perturbation}.csv"
     if not path.exists():
         raise FileNotFoundError(
             f"Missing frozen {metric} matrix: {path}\n"
-            f"Run: python 2__analyze_space.py --model {model} --group_col corpus "
-            f"--perturbation none --test_datasets <your corpora>"
+            f"Run: python 2__analyze_space.py --model {model} "
+            f"--perturbation none --test_datasets <your datasets> "
+            f"(group_col defaults to 'dataset' in config/local.yaml)"
         )
     return pd.read_csv(path, index_col=0)
 
-
-def load_eer_matrix(save_path, model, train_corpora):
-    """Assembles a (train_corpus x test_corpus) EER matrix from the
-    per-train-corpus CSVs saved by 3__eval_models.py."""
+def load_eer_matrix(save_path, model, train_datasets):
+    """Assembles a (train_dataset x test_datasets) EER matrix"""
     rows = {}
-    for train_corpus in train_corpora:
-        path = Path(save_path) / "eval" / f"eval_{model}_train-{train_corpus}.csv"
+    for train_dataset in train_datasets:
+        path = Path(save_path) / "eval" / f"eval_{model}_train-{train_dataset}_LP_5.csv"
         if not path.exists():
             raise FileNotFoundError(
                 f"Missing eval results: {path}\n"
-                f"Run: python 3__eval_models.py --model {model} --train_corpus {train_corpus} "
-                f"--checkpoint_path <path to the {train_corpus}-finetuned {model} checkpoint>"
+                f"Run: python 3__eval_models.py --model {model} --train_dataset {train_dataset} "
+                f"--checkpoint_path <path to the {train_dataset}-finetuned {model} checkpoint>"
             )
         df = pd.read_csv(path)
-        rows[train_corpus] = df.set_index("dataset")["eer"]
-    eer_df = pd.DataFrame(rows).T  # index=train_corpus, columns=test_corpus
-    return eer_df.loc[train_corpora, train_corpora]
-
+        rows[train_dataset] = df.set_index("dataset")["eer"]
+    eer_df = pd.DataFrame(rows).T  # index=train_dataset, columns=test_datasets
+    return eer_df
 
 def off_diagonal_pairs(matrix_df):
     """Returns {(row, col): value} for all off-diagonal entries."""
@@ -51,7 +47,6 @@ def off_diagonal_pairs(matrix_df):
             if row != col:
                 pairs[(row, col)] = matrix_df.loc[row, col]
     return pairs
-
 
 def permutation_test_corr(x, y, n_perm=10000, seed=42):
     """
@@ -72,20 +67,23 @@ def permutation_test_corr(x, y, n_perm=10000, seed=42):
 
 
 def main(args):
-    train_corpora = args.corpora
+    metrics = args.metrics
+    train_datasets = args.train_datasets
+    test_datasets = args.test_datasets
     all_results = []
 
-    metrics = args.metrics if hasattr(args, 'metrics') else ["divergence", "kmd", "mmd"]
-
-    print(f"\n{'Metric':12s} | {'Backbone':10s} | {'N pairs':>7s} | {'Spearman rho':>12s} | {'perm. p-value':>13s}")
-    print("-" * 70)
+    print(f"\n{'Metric':14s} | {'Backbone':10s} | {'N pairs':>7s} | {'Spearman rho':>12s} | {'perm. p-value':>13s}")
+    print("-" * 72)
 
     for metric in metrics:
         for model in args.models:
             div_df = load_divergence_matrix(args.save_path, model, metric=metric)  # passa metric
-            eer_df = load_eer_matrix(args.save_path, model, train_corpora)
+            eer_df = load_eer_matrix(args.save_path, model, train_datasets)
 
-            div_pairs = off_diagonal_pairs(div_df.loc[train_corpora, train_corpora])
+            div_df = div_df.loc[train_datasets, test_datasets]
+            eer_df = eer_df.loc[train_datasets, test_datasets]
+
+            div_pairs = off_diagonal_pairs(div_df)
             eer_pairs = off_diagonal_pairs(eer_df)
 
             keys = sorted(set(div_pairs) & set(eer_pairs))
@@ -98,12 +96,12 @@ def main(args):
 
             rho, p_value = permutation_test_corr(x, y, n_perm=args.n_perm, seed=args.seed)
 
-            print(f"{metric:12s} | {model:10s} | {len(keys):7d} | {rho:12.3f} | {p_value:13.4f}")
+            print(f"{metric:14s} | {model:10s} | {len(keys):7d} | {rho:12.3f} | {p_value:13.4f}")
 
             for (train, test), div_val, eer_val in zip(keys, x, y):
                 all_results.append({
-                    "model": model, "train_corpus": train, "test_corpus": test,
-                    "frozen_divergence": div_val, "eer": eer_val,
+                    "metric": metric, "model": model, "train_dataset": train, "test_dataset": test,
+                    "metric_value": div_val, "eer": eer_val,
                 })
 
     out_df = pd.DataFrame(all_results)
@@ -115,10 +113,12 @@ def main(args):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Frozen geometry vs. cross-corpus generalization")
+    parser = argparse.ArgumentParser(description="Frozen geometry vs. cross-dataset generalization")
     parser.add_argument("--save_path", type=str, default="./outputs")
     parser.add_argument("--models", type=str, nargs="+", default=["w2v-base", "w2v-large", "xlsr"])
-    parser.add_argument("--corpora", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb"])
+    parser.add_argument("--metrics", type=str, nargs="+", default=["lda_transfer", "fisher_transfer", "cross_fisher"])
+    parser.add_argument("--train_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb"])
+    parser.add_argument("--test_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "in_the_wild", "mlaad"])
     parser.add_argument("--n_perm", type=int, default=10000)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

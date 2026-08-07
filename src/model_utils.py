@@ -43,7 +43,8 @@ def build_optimizer(model, learning_rate, backbone_lr=None):
         backbone_lr = learning_rate / 100
 
     backbone_params = [p for p in model.pretrained_model.parameters() if p.requires_grad]
-    head_params = list(model.fc1.parameters()) + list(model.fc2.parameters())
+    # head_params = list(model.fc1.parameters()) + list(model.fc2.parameters())
+    head_params = list(model.fc1.parameters())
     head_params = [p for p in head_params if p.requires_grad]
 
     param_groups = []
