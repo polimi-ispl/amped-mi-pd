@@ -9,6 +9,7 @@ import seaborn as sns
 import umap
 from tqdm import tqdm
 
+
 # ---------------------------------- Helper functions ---------------------------------- #
 
 def _group_embeddings(emb_matrix, df, group_col):
@@ -18,11 +19,18 @@ def _group_embeddings(emb_matrix, df, group_col):
         grouped[g].append(emb)
     return {g: np.vstack(v) for g, v in grouped.items()}
 
-def _save_heatmap(matrix, names, args, subdir, xlabel, ylabel, cmap="viridis"):
-    n = len(names)
-    plt.figure(figsize=(max(8, n), max(6, n * 0.75)))
-    sns.heatmap(matrix, xticklabels=names, yticklabels=names, cmap=cmap,
-                 square=True, annot=True, fmt=".3f", annot_kws={"size": 6})
+def _save_heatmap(matrix, names, args, subdir, xlabel, ylabel, cmap="viridis", row_labels=None):
+    """
+    names: column labels (test/target domains).
+    row_labels: row labels (train/source domains). If None, assumed same as
+        `names` (square matrix case, e.g. KMD/MMD between corpora).
+    """
+    row_names = row_labels if row_labels is not None else names
+    n_cols = len(names)
+    n_rows = len(row_names)
+    plt.figure(figsize=(max(8, n_cols), max(6, n_rows * 0.75)))
+    sns.heatmap(matrix, xticklabels=names, yticklabels=row_names, cmap=cmap,
+                 square=(row_labels is None), annot=True, fmt=".3f", annot_kws={"size": 6})
     plt.xlabel(xlabel)
     plt.ylabel(ylabel)
     plt.title(f"Metric: {subdir.upper()}")
@@ -133,8 +141,8 @@ def _domain_class_stats(embeddings, labels):
     var_fake = float(np.mean(np.sum((embeddings[labels == 1] - mu_fake) ** 2, axis=1)))
     return mu_real, mu_fake, var_real, var_fake
 
-# ---------------------------------- Geometry Metrics ---------------------------------- #
 
+# ---------------------------------- Geometry Metrics ---------------------------------- #
 
 def compute_umap(emb_matrix, df, args):
     print("\nTraining UMAP...")
@@ -327,53 +335,126 @@ def compute_mmd(emb_matrix, df, args, chunk_size=4096):
     return pd.DataFrame(mmd_matrix, index=names, columns=names)
 
 
-def compute_lda_transfer_score(emb_matrix, df, args):
+def compute_cross_fisher(source_emb, source_df, target_emb, target_df, args):
+    """
+    Class-conditional, cross-domain Fisher-style ratio:
+      F_cross(A->B) = ||mu_bonafide_A - mu_spoof_B||^2 / (var_bonafide_A + var_spoof_B)
+                     + ||mu_spoof_A - mu_bonafide_B||^2 / (var_spoof_A + var_bonafide_B)
+
+    A (train_domain) statistics come from the TRAIN split (source_emb/source_df);
+    B (test_domain) statistics come from the EVAL split (target_emb/target_df),
+    matching what 3__eval_models.py actually trains/evaluates on.
+    """
+    for name, d in [("source_df", source_df), ("target_df", target_df)]:
+        if "dataset" not in d.columns or "label" not in d.columns:
+            raise ValueError(f"compute_cross_fisher requires explicit 'dataset' and 'label' columns in {name}.")
+
+    train_domains = sorted(source_df["dataset"].unique())
+    test_domains = sorted(target_df["dataset"].unique())
+
+    source_stats = {}
+    for d in train_domains:
+        mask = (source_df["dataset"] == d).values
+        emb_d = source_emb[mask]
+        labels_d = source_df.loc[mask, "label"].values
+        if (labels_d == 0).sum() == 0 or (labels_d == 1).sum() == 0:
+            print(f"[WARN] train domain '{d}' is missing one class -- skipped in cross-Fisher.")
+            source_stats[d] = None
+            continue
+        source_stats[d] = _domain_class_stats(emb_d, labels_d)
+
+    target_stats = {}
+    for d in test_domains:
+        mask = (target_df["dataset"] == d).values
+        emb_d = target_emb[mask]
+        labels_d = target_df.loc[mask, "label"].values
+        if (labels_d == 0).sum() == 0 or (labels_d == 1).sum() == 0:
+            print(f"[WARN] test domain '{d}' is missing one class -- skipped in cross-Fisher.")
+            target_stats[d] = None
+            continue
+        target_stats[d] = _domain_class_stats(emb_d, labels_d)
+
+    score_matrix = np.full((len(train_domains), len(test_domains)), np.nan)
+
+    for i, train_domain in enumerate(train_domains):
+        if source_stats[train_domain] is None:
+            continue
+        mu_real_A, mu_fake_A, var_real_A, var_fake_A = source_stats[train_domain]
+
+        for j, test_domain in enumerate(test_domains):
+            if target_stats[test_domain] is None:
+                continue
+            mu_real_B, mu_fake_B, var_real_B, var_fake_B = target_stats[test_domain]
+
+            term1 = np.sum((mu_real_A - mu_fake_B) ** 2) / (var_real_A + var_fake_B + 1e-12)
+            term2 = np.sum((mu_fake_A - mu_real_B) ** 2) / (var_fake_A + var_real_B + 1e-12)
+            score_matrix[i, j] = float(term1 + term2)
+
+    _save_heatmap(score_matrix, test_domains, args, "cross_fisher",
+                  xlabel="Test domain (eval split)", ylabel="Train domain (train split)",
+                  row_labels=train_domains)
+
+    return pd.DataFrame(score_matrix, index=train_domains, columns=test_domains)
+
+def compute_lda_transfer_score(source_emb, source_df, target_emb, target_df, args):
     """
     Directional, class-conditional geometry score.
 
     For each ordered pair (train_domain -> test_domain):
-      1. Build the discriminant direction w = mu_spoof(train) - mu_bonafide(train).
-      2. Project test_domain embeddings onto w.
+      1. Build the discriminant direction w = mu_spoof(train) - mu_bonafide(train)
+         from the TRAIN split of train_domain (source_emb/source_df).
+      2. Project the EVAL split of test_domain (target_emb/target_df) onto w.
       3. Report a d-prime-like separability score between projected
-         bonafide/spoof in the test domain..
+         bonafide/spoof in the test domain.
 
-    Returns a directed DataFrame (index=train_domain, columns=test_domain).
+    Args:
+        source_emb, source_df: embeddings/df from TRAIN splits only, used to
+            derive discriminant directions. Only domains with a train split
+            appear here (see load_train_domain_df).
+        target_emb, target_df: embeddings/df from EVAL splits, used to score
+            transfer. All domains appear here, matching what 3__eval_models.py
+            evaluates EER on.
+
+    Returns a directed DataFrame (index=train_domain [source-only],
+    columns=test_domain [all domains]).
     """
-    if "dataset" not in df.columns or "label" not in df.columns:
-        raise ValueError("compute_lda_transfer_score requires explicit 'dataset' and 'label' columns.")
+    for name, d in [("source_df", source_df), ("target_df", target_df)]:
+        if "dataset" not in d.columns or "label" not in d.columns:
+            raise ValueError(f"compute_lda_transfer_score requires explicit 'dataset' and 'label' columns in {name}.")
 
-    domains = sorted(df["dataset"].unique())
-    n = len(domains)
+    train_domains = sorted(source_df["dataset"].unique())
+    test_domains = sorted(target_df["dataset"].unique())
 
-    # Precompute per-domain class centroids once.
-    centroids = {}
-    for d in domains:
-        mask = (df["dataset"] == d).values
-        emb_d = emb_matrix[mask]
-        labels_d = df.loc[mask, "label"].values
+    # Precompute discriminant direction from the TRAIN split of each source domain.
+    directions = {}
+    for d in train_domains:
+        mask = (source_df["dataset"] == d).values
+        emb_d = source_emb[mask]
+        labels_d = source_df.loc[mask, "label"].values
         if (labels_d == 0).sum() == 0 or (labels_d == 1).sum() == 0:
-            print(f"[WARN] domain '{d}' is missing one class -- skipped in LDA transfer score.")
-            centroids[d] = None
+            print(f"[WARN] train domain '{d}' is missing one class -- skipped in LDA transfer score.")
+            directions[d] = None
             continue
-        centroids[d] = _class_centroids(emb_d, labels_d)
-
-    score_matrix = np.full((n, n), np.nan)
-
-    for i, train_domain in enumerate(domains):
-        if centroids[train_domain] is None:
-            continue
-        mu_real_train, mu_fake_train = centroids[train_domain]
+        mu_real_train, mu_fake_train = _class_centroids(emb_d, labels_d)
         w = mu_fake_train - mu_real_train
         norm = np.linalg.norm(w)
         if norm < 1e-12:
-            print(f"[WARN] degenerate discriminant direction for '{train_domain}' -- skipped.")
+            print(f"[WARN] degenerate discriminant direction for '{d}' -- skipped.")
+            directions[d] = None
             continue
-        w = w / norm
+        directions[d] = w / norm
 
-        for j, test_domain in enumerate(domains):
-            mask = (df["dataset"] == test_domain).values
-            emb_test = emb_matrix[mask]
-            labels_test = df.loc[mask, "label"].values
+    score_matrix = np.full((len(train_domains), len(test_domains)), np.nan)
+
+    for i, train_domain in enumerate(train_domains):
+        w = directions[train_domain]
+        if w is None:
+            continue
+
+        for j, test_domain in enumerate(test_domains):
+            mask = (target_df["dataset"] == test_domain).values
+            emb_test = target_emb[mask]
+            labels_test = target_df.loc[mask, "label"].values
 
             proj = emb_test @ w
             proj_real = proj[labels_test == 0]
@@ -385,12 +466,13 @@ def compute_lda_transfer_score(emb_matrix, df, args):
             pooled_var = proj_real.var() + proj_fake.var()
             score_matrix[i, j] = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
 
-    _save_heatmap(score_matrix, domains, args, "lda_transfer",
-                   xlabel="Test domain", ylabel="Train domain (discriminant axis)")
+    _save_heatmap(score_matrix, test_domains, args, "lda_transfer",
+                   xlabel="Test domain (eval split)", ylabel="Train domain (train split, discriminant axis)",
+                   row_labels=train_domains)
 
-    return pd.DataFrame(score_matrix, index=domains, columns=domains)
+    return pd.DataFrame(score_matrix, index=train_domains, columns=test_domains)
 
-def compute_fisher_transfer_score(emb_matrix, df, args, shrinkage=0.1):
+def compute_fisher_transfer_score(source_emb, source_df, target_emb, target_df, args, shrinkage=0.1):
     """
     True Fisher LDA transfer score -- same directional transfer logic as
     compute_lda_transfer_score, but the discriminant direction is whitened
@@ -403,20 +485,24 @@ def compute_fisher_transfer_score(emb_matrix, df, args, shrinkage=0.1):
     variance (noisy dimensions) and upweights low-variance, high-separation
     ones -- closer to what a regularized linear probe would learn than a
     raw difference-of-means direction.
-    """
-    if "dataset" not in df.columns or "label" not in df.columns:
-        raise ValueError("compute_fisher_transfer_score requires explicit 'dataset' and 'label' columns.")
 
-    domains = sorted(df["dataset"].unique())
-    n = len(domains)
+    Args:
+        as above.
+    """
+    for name, d in [("source_df", source_df), ("target_df", target_df)]:
+        if "dataset" not in d.columns or "label" not in d.columns:
+            raise ValueError(f"compute_fisher_transfer_score requires explicit 'dataset' and 'label' columns in {name}.")
+
+    train_domains = sorted(source_df["dataset"].unique())
+    test_domains = sorted(target_df["dataset"].unique())
 
     directions = {}
-    for d in domains:
-        mask = (df["dataset"] == d).values
-        emb_d = emb_matrix[mask]
-        labels_d = df.loc[mask, "label"].values
+    for d in train_domains:
+        mask = (source_df["dataset"] == d).values
+        emb_d = source_emb[mask]
+        labels_d = source_df.loc[mask, "label"].values
         if (labels_d == 0).sum() == 0 or (labels_d == 1).sum() == 0:
-            print(f"[WARN] domain '{d}' is missing one class -- skipped in Fisher transfer score.")
+            print(f"[WARN] train domain '{d}' is missing one class -- skipped in Fisher transfer score.")
             directions[d] = None
             continue
         mu_real, mu_fake = _class_centroids(emb_d, labels_d)
@@ -434,17 +520,17 @@ def compute_fisher_transfer_score(emb_matrix, df, args, shrinkage=0.1):
             continue
         directions[d] = w / norm
 
-    score_matrix = np.full((n, n), np.nan)
+    score_matrix = np.full((len(train_domains), len(test_domains)), np.nan)
 
-    for i, train_domain in enumerate(domains):
+    for i, train_domain in enumerate(train_domains):
         w = directions[train_domain]
         if w is None:
             continue
 
-        for j, test_domain in enumerate(domains):
-            mask = (df["dataset"] == test_domain).values
-            emb_test = emb_matrix[mask]
-            labels_test = df.loc[mask, "label"].values
+        for j, test_domain in enumerate(test_domains):
+            mask = (target_df["dataset"] == test_domain).values
+            emb_test = target_emb[mask]
+            labels_test = target_df.loc[mask, "label"].values
 
             proj = emb_test @ w
             proj_real = proj[labels_test == 0]
@@ -456,51 +542,124 @@ def compute_fisher_transfer_score(emb_matrix, df, args, shrinkage=0.1):
             pooled_var = proj_real.var() + proj_fake.var()
             score_matrix[i, j] = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
 
-    _save_heatmap(score_matrix, domains, args, "fisher_transfer",
-                  xlabel="Test domain", ylabel="Train domain (Fisher axis)")
+    _save_heatmap(score_matrix, test_domains, args, "fisher_transfer",
+                  xlabel="Test domain (eval split)", ylabel="Train domain (train split, Fisher axis)",
+                  row_labels=train_domains)
 
-    return pd.DataFrame(score_matrix, index=domains, columns=domains)
+    return pd.DataFrame(score_matrix, index=train_domains, columns=test_domains)
 
-def compute_cross_fisher(emb_matrix, df, args):
+
+# ---------------------------------- F. LDA Analysis ---------------------------------- #
+
+def compute_direction_alignment(source_emb, source_df, target_emb, target_df, args, shrinkage=0.1):
     """
-    Class-conditional, cross-domain Fisher-style ratio:
-      F_cross(A->B) = ||mu_bonafide_A - mu_spoof_B||^2 / (var_bonafide_A + var_spoof_B)
-                     + ||mu_spoof_A - mu_bonafide_B||^2 / (var_spoof_A + var_bonafide_B)
+    Cosine similarity between each source domain's Fisher discriminant axis
+    (learned on its TRAIN split, same as compute_fisher_transfer_score) and
+    each target domain's OWN native Fisher axis (learned on its EVAL split --
+    the only labeled data available for eval-only domains like MLAAD /
+    In-the-Wild, so this is computed uniformly from the eval split for every
+    target domain, including those that also have a train split).
+
+    This disentangles two distinct reasons fisher_transfer(A->B) can be low:
+      - direction_alignment(A,B) LOW: "what spoofing looks like" is oriented
+        differently in A and B (different generators/artifacts) -- transfer
+        fails because the axis itself doesn't apply.
+      - direction_alignment(A,B) HIGH but fisher_transfer(A,B) still low:
+        the axis is right, but B has intrinsically more class overlap
+        (noise, quality) independent of which axis you use.
+
+    Returns a directed DataFrame (index=train_domain [source-only],
+    columns=test_domain [all domains]), same shape as fisher_transfer.
     """
-    if "dataset" not in df.columns or "label" not in df.columns:
-        raise ValueError("compute_cross_fisher requires explicit 'dataset' and 'label' columns.")
+    for name, d in [("source_df", source_df), ("target_df", target_df)]:
+        if "dataset" not in d.columns or "label" not in d.columns:
+            raise ValueError(f"compute_direction_alignment requires explicit 'dataset' and 'label' columns in {name}.")
 
-    domains = sorted(df["dataset"].unique())
-    n = len(domains)
+    train_domains = sorted(source_df["dataset"].unique())
+    test_domains = sorted(target_df["dataset"].unique())
 
-    stats = {}
-    for d in domains:
-        mask = (df["dataset"] == d).values
-        emb_d = emb_matrix[mask]
+    def _fisher_direction(emb, df, domain, shrinkage):
+        mask = (df["dataset"] == domain).values
+        emb_d = emb[mask]
         labels_d = df.loc[mask, "label"].values
         if (labels_d == 0).sum() == 0 or (labels_d == 1).sum() == 0:
-            print(f"[WARN] domain '{d}' is missing one class -- skipped in cross-Fisher.")
-            stats[d] = None
+            return None
+        mu_real, mu_fake = _class_centroids(emb_d, labels_d)
+        Sw = _pooled_within_class_scatter(emb_d, labels_d, shrinkage=shrinkage)
+        try:
+            w = np.linalg.solve(Sw, mu_fake - mu_real)
+        except np.linalg.LinAlgError:
+            return None
+        norm = np.linalg.norm(w)
+        if norm < 1e-12:
+            return None
+        return w / norm
+
+    source_directions = {}
+    for d in train_domains:
+        w = _fisher_direction(source_emb, source_df, d, shrinkage)
+        if w is None:
+            print(f"[WARN] could not compute source Fisher axis for '{d}' -- skipped in direction alignment.")
+        source_directions[d] = w
+
+    target_directions = {}
+    for d in test_domains:
+        w = _fisher_direction(target_emb, target_df, d, shrinkage)
+        if w is None:
+            print(f"[WARN] could not compute target Fisher axis for '{d}' -- skipped in direction alignment.")
+        target_directions[d] = w
+
+    score_matrix = np.full((len(train_domains), len(test_domains)), np.nan)
+    for i, a in enumerate(train_domains):
+        w_a = source_directions[a]
+        if w_a is None:
             continue
-        stats[d] = _domain_class_stats(emb_d, labels_d)
-
-    score_matrix = np.full((n, n), np.nan)
-
-    for i, train_domain in enumerate(domains):
-        if stats[train_domain] is None:
-            continue
-        mu_real_A, mu_fake_A, var_real_A, var_fake_A = stats[train_domain]
-
-        for j, test_domain in enumerate(domains):
-            if stats[test_domain] is None:
+        for j, b in enumerate(test_domains):
+            w_b = target_directions[b]
+            if w_b is None:
                 continue
-            mu_real_B, mu_fake_B, var_real_B, var_fake_B = stats[test_domain]
+            score_matrix[i, j] = float(np.dot(w_a, w_b))
 
-            term1 = np.sum((mu_real_A - mu_fake_B) ** 2) / (var_real_A + var_fake_B + 1e-12)
-            term2 = np.sum((mu_fake_A - mu_real_B) ** 2) / (var_fake_A + var_real_B + 1e-12)
-            score_matrix[i, j] = float(term1 + term2)
+    _save_heatmap(score_matrix, test_domains, args, "direction_alignment",
+                  xlabel="Test domain (native eval-split axis)",
+                  ylabel="Train domain (train-split axis)",
+                  row_labels=train_domains, cmap="coolwarm")
 
-    _save_heatmap(score_matrix, domains, args, "cross_fisher",
-                  xlabel="Test domain", ylabel="Train domain")
+    return pd.DataFrame(score_matrix, index=train_domains, columns=test_domains)
 
-    return pd.DataFrame(score_matrix, index=domains, columns=domains)
+def compute_transfer_gap(transfer_score_df):
+    """
+    Post-hoc, embedding-free decomposition of a directional transfer-score
+    matrix (e.g. output of compute_fisher_transfer_score / lda_transfer):
+
+        transfer_gap(A, B) = score(A, A) - score(A, B)
+
+    score(A, A) is domain A's own best-case separability (its discriminant
+    axis applied to itself, no domain shift at all) -- an intrinsic ceiling
+    for that source domain. The gap tells you how much of the drop from A to
+    B is attributable to the cross-domain transfer itself, controlling for
+    how separable A already was on its own.
+
+    Only defined for train_domain values that also appear as a column (i.e.
+    were also evaluated as a test domain, which is normally the case since
+    training corpora are typically included in test_datasets). Other cells
+    are NaN.
+
+    Args:
+        transfer_score_df: DataFrame, index=train_domain, columns=test_domain
+            (rectangular, as returned by compute_fisher_transfer_score etc.)
+
+    Returns:
+        DataFrame, same shape as input, with the transfer gap.
+    """
+    gap = pd.DataFrame(index=transfer_score_df.index, columns=transfer_score_df.columns, dtype=float)
+
+    for a in transfer_score_df.index:
+        if a not in transfer_score_df.columns:
+            print(f"[WARN] '{a}' has no in-domain (A->A) score available -- gap left as NaN for this row.")
+            gap.loc[a, :] = np.nan
+            continue
+        indomain_score = transfer_score_df.loc[a, a]
+        gap.loc[a, :] = indomain_score - transfer_score_df.loc[a, :]
+
+    return gap

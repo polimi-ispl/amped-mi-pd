@@ -11,9 +11,10 @@ DATASET_CHOICES = [
     "asvspoof19",
     "asvspoof5",
     "spoofceleb",
+    "diffssd",
+    "for",
     "in_the_wild",
     "mlaad",
-    "diffssd",
 ]
 
 
@@ -54,7 +55,9 @@ def base_parser():
     p.add_argument("--in_the_wild_root", type=str, default=None, help="Path to In The Wild")
     p.add_argument("--mlaad_fake_root", type=str, default=None, help="Path to MLAAD")
     p.add_argument("--mlaad_real_root", type=str, default=None, help="Path to M-AILABS")
-    p.add_argument("--diffssd_root", type=str, default=None, help="Path to M-AILABS")
+    p.add_argument("--diffssd_root", type=str, default=None, help="Path to DiffSSD")
+    p.add_argument('--mod_diffssd_csv', action='store_true')
+    p.add_argument('--for_root', type=str, default=None, help="Path to FakeOrReal original wavs")
 
     return p
 
@@ -140,8 +143,5 @@ def get_eval_args():
 
     parser.add_argument("--checkpoint_path", type=str, default=None,
                          help="Path to the fine-tuned checkpoint to evaluate.")
-
-    parser.add_argument("--train_dataset", type=str, default=None,
-                         help="Name of the dataset this checkpoint was fine-tuned on.")
 
     return parser.parse_args()

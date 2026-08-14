@@ -13,7 +13,7 @@ from scipy.stats import spearmanr
 
 
 def load_divergence_matrix(save_path, model, metric="divergence", group_col="dataset", sample_n=10000, perturbation="none"):
-    path = Path(save_path) / model / metric / f"{metric}_{group_col}_{sample_n}_{perturbation}.csv"
+    path = Path(save_path) / model / metric / f"{metric}_{group_col}_{sample_n}_{perturbation}_7.csv"
     if not path.exists():
         raise FileNotFoundError(
             f"Missing frozen {metric} matrix: {path}\n"
@@ -27,7 +27,7 @@ def load_eer_matrix(save_path, model, train_datasets):
     """Assembles a (train_dataset x test_datasets) EER matrix"""
     rows = {}
     for train_dataset in train_datasets:
-        path = Path(save_path) / "eval" / f"eval_{model}_train-{train_dataset}_LP_5.csv"
+        path = Path(save_path) / "eval" / f"eval_{model}_train-{train_dataset}_LP_7.csv"
         if not path.exists():
             raise FileNotFoundError(
                 f"Missing eval results: {path}\n"
@@ -117,8 +117,8 @@ if __name__ == "__main__":
     parser.add_argument("--save_path", type=str, default="./outputs")
     parser.add_argument("--models", type=str, nargs="+", default=["w2v-base", "w2v-large", "xlsr"])
     parser.add_argument("--metrics", type=str, nargs="+", default=["lda_transfer", "fisher_transfer", "cross_fisher"])
-    parser.add_argument("--train_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb"])
-    parser.add_argument("--test_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "in_the_wild", "mlaad"])
+    parser.add_argument("--train_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "for"])
+    parser.add_argument("--test_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "for", "in_the_wild", "mlaad"])
     parser.add_argument("--n_perm", type=int, default=10000)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

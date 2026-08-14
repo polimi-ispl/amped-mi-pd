@@ -32,41 +32,49 @@ def main(args):
     device = get_device(args.gpu)
 
     print(f"\nModel: {args.model}")
-    print(f"Train dataset: {args.train_dataset}")
+    print(f"Train datasets: {args.train_datasets}")
     print(f"Test datasets: {args.test_datasets}\n")
 
-    # MODEL
-    if args.checkpoint_path is None:
-        print("Failed to provide a checkpoint. Please define --checkpoint_path \n")
-        sys.exit()
+    # LOAD EVAL DATA ONCE
 
-    model, processor, _, _ = load_model(args.model, checkpoint_path=args.checkpoint_path)
-    model = model.to(device)
-
-    # DATA + EVAL, one dataset at a time (each dataset's own held-out test split)
-    results = []
-
-    print(f"\n{'Dataset':15s} | {'N':>7s} | {'AUC':>6s} | {'EER':>7s}")
-    print("-" * 45)
-
+    eval_data = {}
     for name in args.test_datasets:
         df = load_and_combine([name], args)
         if args.subsample_n is not None:
-            print(f"Subsampling {name} to {args.subsample_n} per dataset.")
-            df = stratified_subsample(df, args.subsample_n, seed=42).reset_index(drop=True)
-        results.append(evaluate_on(df, name, model, processor, args, device))
+            print(f"Subsampling {name} to {args.subsample_n} per dataset.\n")
+            df = stratified_subsample(
+                df,
+                args.subsample_n,
+                seed=42
+            ).reset_index(drop=True)
+        eval_data[name] = df
 
-    out_dir = Path(args.save_path) / "eval"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"eval_{args.model}_train-{args.train_dataset}_LP_5.csv"
+    # LOAD MODEL + EVALUATE
 
-    results_df = pd.DataFrame(results)
-    results_df.insert(0, "train_dataset", args.train_dataset)
-    results_df.insert(0, "model", args.model)
-    results_df.to_csv(out_path, index=False)
-    print(f"\nSaved results -> {out_path}")
+    for train_dataset in args.train_datasets:
+        # MODEL
+        args.checkpoint_path = f"checkpoints/{args.model}_{train_dataset}/best_val_loss_v1.pth"
+        model, processor, _, _ = load_model(args.model, checkpoint_path=args.checkpoint_path)
+        model = model.to(device)
 
-    return results
+        print(f"\n{'Dataset':15s} | {'N':>7s} | {'AUC':>6s} | {'EER':>7s}")
+        print("-" * 45)
+
+        results = []
+        for name in args.test_datasets:
+            df = eval_data[name]
+            results.append(evaluate_on(df, name, model, processor, args, device))
+
+        out_dir = Path(args.save_path) / "eval"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"eval_{args.model}_train-{train_dataset}_LP_{len(args.test_datasets)}.csv"
+
+        results_df = pd.DataFrame(results)
+        results_df.insert(0, "train_dataset", train_dataset)
+        results_df.insert(0, "model", args.model)
+        results_df.to_csv(out_path, index=False)
+        print(f"Saved results -> {out_path} \n")
+
 
 
 def print_eer_summary(save_path="./outputs"):
@@ -126,5 +134,5 @@ if __name__ == "__main__":
         setattr(args, k, v)
 
     seed_everything(args.seed)
-    # main(args)
-    print_eer_summary()
+    main(args)
+    # print_eer_summary()

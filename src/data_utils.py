@@ -9,6 +9,9 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from src.perturbations import apply_perturbation
 import random
+import torch
+import torchaudio
+from torch.utils.data import Dataset
 
 
 def stratified_subsample(df, target_n, strat_col="generator", seed=42):
@@ -39,22 +42,23 @@ def load_asvspoof19(args, language="en"):
         df["path"] = df[1].apply(lambda x: str(audio_dir / f"{x}.flac"))
         df["label"] = df[4].map({"bonafide": 0, "spoof": 1})
         df["language"] = language
-        df["corpus"] = "asvspoof19"
+        df["dataset"] = "asvspoof19"
         df["split"] = split
         df["generator"] = df.apply(lambda r: "real" if r["label"] == 0 else r[3], axis=1)
 
-        dfs[split] = df[["path", "label", "language", "corpus", "generator"]]
+        dfs[split] = df[["path", "label", "language", "dataset", "generator"]]
 
     meta_df = pd.concat([dfs["train"], dfs["dev"]], ignore_index=True)
     meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
     train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df["generator"])
+    train_df.loc[train_df.label == 0, "corpus"] = "voxceleb"
+    train_df.loc[train_df.label == 1, "corpus"] = "spoofceleb"
 
     df_test = dfs["eval"].copy()
     test_df_real = df_test[df_test.label == 0].reset_index(drop=True)
     test_df_real["corpus"] = "vctk"
-    test_df_real["dataset"] = "asvspoof19"
     test_df_fake = df_test[df_test.label == 1].reset_index(drop=True)
-    test_df_fake["dataset"] = "asvspoof19"
+    test_df_fake["corpus"] = "asvspoof19"
 
     print(f"ASVspoof 2019 -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(df_test)}")
 
@@ -73,25 +77,25 @@ def load_asvspoof5(args, language="en"):
         df["path"] = df[1].apply(lambda x: str(audio_dir / f"{x}.flac"))
         df["label"] = df[8].map({"bonafide": 0, "spoof": 1})
         df["language"] = language
-        df["corpus"] = "asvspoof5"
+        df["dataset"] = "asvspoof5"
         df["split"] = split
-        df["generator"] = df.apply(lambda r: "real" if r["label"] == 0 else r[7], axis=1)
-        df = df[df[3] == '-']
+        df["generator"] = df[7]
+        df.loc[df["label"] == 0, "generator"] = "real"
 
-        dfs[split] = df[["path", "label", "language", "corpus", "generator"]]
+        dfs[split] = df[["path", "label", "language", "dataset", "generator"]]
 
     meta_df = pd.concat([dfs["train"], dfs["dev"]], ignore_index=True)
     meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
     train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df["generator"])
+    train_df.loc[train_df.label == 0, "corpus"] = "voxceleb"
+    train_df.loc[train_df.label == 1, "corpus"] = "spoofceleb"
 
     df_test = dfs["eval"].copy()
     df_test["language"] = language
-    df_test["corpus"] = "asvspoof5"
     test_df_real = df_test[df_test.label == 0].reset_index(drop=True)
     test_df_real['corpus'] = 'mls'
-    test_df_real["dataset"] = "asvspoof5"
     test_df_fake = df_test[df_test.label == 1].reset_index(drop=True)
-    test_df_fake["dataset"] = "asvspoof5"
+    test_df_fake["corpus"] = "asvspoof5"
 
     print(f"ASVspoof 5 -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(df_test)}")
 
@@ -117,22 +121,100 @@ def load_spoofceleb(args, language="en"):
 
     meta_df = pd.concat([df_train, df_dev], ignore_index=True)
     meta_df["language"] = language
-    meta_df["corpus"] = "spoofceleb"
+    meta_df["dataset"] = "spoofceleb"
     meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
     train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df['generator'])
+    train_df.loc[train_df.label == 0, "corpus"] = "voxceleb"
+    train_df.loc[train_df.label == 1, "corpus"] = "spoofceleb"
 
     df_test["language"] = language
-    df_test["corpus"] = "spoofceleb"
+    df_test["dataset"] = "spoofceleb"
     test_df_real = df_test[df_test.label == 0].reset_index(drop=True)
     test_df_real['corpus'] = 'voxceleb'
-    test_df_real["dataset"] = "spoofceleb"
     test_df_fake = df_test[df_test.label == 1].reset_index(drop=True)
-    test_df_fake["dataset"] = "spoofceleb"
+    test_df_fake["corpus"] = "spoofceleb"
 
     print(f"SpoofCeleb -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(df_test)}")
 
     return train_df, val_df, test_df_real, test_df_fake
 
+def load_diffssd(args, language="en"):
+    root = Path(args.diffssd_root)
+    protocol_file = root / "train_val_test_splits.csv"
+
+    df = pd.read_csv(protocol_file, header=0)
+    df.drop(columns=["category", "source"], inplace=True)
+    df = df.rename(columns={"filename": "path", "method_name": "generator", "set": "split", "target": "label"})
+
+    if args.mod_diffssd_csv:
+        df['path'] = (
+            df['path']
+            .str.replace('real_speech/librispeech', '/nas/public/dataset/LibriSpeech', regex=False)
+            .str.replace('real_speech/ljspeech', '/nas/public/dataset/lj_speech', regex=False)
+            .str.replace('/nas/public/dataset/LibriSpeech/dev-other',
+                         '/nas/home/vnegroni/LibriSpeech/dev-other', regex=False)
+            .str.replace('/nas/public/dataset/LibriSpeech/test-other',
+                         '/nas/home/vnegroni/LibriSpeech/test-other', regex=False))
+
+    df["path"] = df["path"].apply(lambda x: str(root / x))
+    df["language"] = language
+    df["dataset"] = "diffssd"
+    df["generator"] = df["generator"].replace("ljspeech", "real")
+
+    df["corpus"] = "diffssd"
+    df.loc[ (df["label"] == 0) & df["path"].str.contains("librispeech", case=False), "corpus"] = "librispeech"
+    df.loc[(df["label"] == 0) & df["path"].str.contains(r"lj[_]?speech", case=False, regex=True), "corpus"] = "ljspeech"
+
+    df_train = df[df.split == "train"]
+    df_dev = df[df.split == "val"]
+    meta_df = pd.concat([df_train, df_dev], ignore_index=True)
+    meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
+    train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df['generator'])
+
+    test_df_real = df[(df.split == "test") & (df.label == 0)]
+    test_df_fake = df[(df.split == "test") & (df.label == 1)]
+
+    print(f"DiffSSD -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(test_df_real)+len(test_df_fake)}")
+
+    return train_df, val_df, test_df_real, test_df_fake
+
+def load_for(args, language="en"):
+    base = Path(args.for_root)
+    dfs = []
+
+    for subset in ["training", "validation", "testing"]:
+        base_subset = base / subset
+
+        real = pd.DataFrame({"path": base_subset.joinpath("real").glob("*.wav")})
+        real["label"], real["corpus"], real["generator"] = 0, "compound", "real"
+
+        fake = pd.DataFrame({"path": base_subset.joinpath("fake").glob("*.wav")})
+        fake["label"], fake["corpus"], fake["generator"] = 1, "for", "unknown_fake"
+
+        dfs.append(pd.concat([real, fake], ignore_index=True))
+
+    df = pd.concat(dfs, ignore_index=True)
+    df["path"] = df["path"].astype(str)
+    df["split"] = df["path"].str.extract(r"/(training|validation|testing)/")[0].map(
+        {"training": "train", "validation": "val", "testing": "test"})
+    df["language"] = language
+    df["dataset"] = "for"
+
+    meta_df = df[df.split == "train"]
+    meta_df = stratified_subsample(meta_df, args.max_train_size, strat_col="generator", seed=42)
+    train_df, val_df = train_test_split(meta_df, test_size=args.val_size, random_state=42, stratify=meta_df['generator'])
+
+    test_df_real = df[df.split.isin(["val", "test"]) & (df.label == 0)]
+    test_df_fake = df[df.split.isin(["val", "test"]) & (df.label == 1)]
+
+    # train_df = df[df.split == "train"]
+    # val_df = df[df.split == "val"]
+    # test_df_real = df[(df.split == "test") & (df.label == 0)]
+    # test_df_fake = df[(df.split == "test") & (df.label == 1)]
+
+    print(f"FakeOrReal -- Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(test_df_real)+len(test_df_fake)}")
+
+    return train_df, val_df, test_df_real, test_df_fake
 
 def load_in_the_wild(args, language="en"):
     df = pd.read_csv(os.path.join(args.in_the_wild_root, "meta.csv"))
@@ -145,7 +227,7 @@ def load_in_the_wild(args, language="en"):
     df["generator"] = df["label"].map({0: "real", 1: "unknown_fake"})
 
     df = df[["path", "label", "language", "corpus", "generator"]]
-    print(f"[in_the_wild] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
+    print(f"In-The-Wild -- Test: {len(df)}")
 
     test_df_real = df[df.label == 0].reset_index(drop=True)
     test_df_real['corpus'] = 'youtube'
@@ -182,7 +264,7 @@ def load_mlaad(args, language="en"):
         rows.append([str(f), 0, language, "mlaad", "real"])
 
     df = pd.DataFrame(rows, columns=["path", "label", "language", "corpus", "generator"])
-    print(f"[mlaad] real: {len(df[df.label == 0])} | fake: {len(df[df.label == 1])}")
+    # print(f"MLAAD -- Test real: {len(df[df.label == 0])} | Test fake: {len(df[df.label == 1])}")
 
     def filter_shared_filenames(df):
         """
@@ -203,7 +285,7 @@ def load_mlaad(args, language="en"):
 
     df = filter_shared_filenames(df)
     df.drop(columns=["filename"], inplace=True)
-    print(f"post fnames filter -- [mlaad] real: {len(df[df.label == 0])} | fake: {len(df[df.label == 1])}")
+    print(f"MLAAD -- Test: {len(df)}")
 
     test_df_real = df[df.label == 0].reset_index(drop=True)
     test_df_real['corpus'] = 'mailabs'
@@ -214,29 +296,15 @@ def load_mlaad(args, language="en"):
 
     return None, None, test_df_real, test_df_fake
 
-def load_diffssd(args, language="en"):
-    root = Path(args.diffssd_root)
-    protocol_file = root / "train_val_test_splits.csv"
-
-    df = pd.read_csv(protocol_file, header=0)
-    df.drop(columns=["category", "source"], inplace=True)
-    df = df.rename(columns={"filename": "path", "method_name": "generator", "set": "split", "target": "label"})
-
-    df["path"] = df["path"].apply(lambda x: str(root / x))
-    df["language"] = language
-    df["corpus"] = "diffssd"
-
-    print(f"[diffssd] real: {(df.label == 0).sum()} | fake: {(df.label == 1).sum()}")
-    return df
-
 
 DATASET_REGISTRY = {
     "asvspoof19": load_asvspoof19,
     "asvspoof5": load_asvspoof5,
     "spoofceleb": load_spoofceleb,
+    "diffssd": load_diffssd,
+    "for": load_for,
     "in_the_wild": load_in_the_wild,
     "mlaad": load_mlaad,
-    "diffssd": load_diffssd,
 }
 
 
@@ -255,21 +323,35 @@ def load_dataset(name, args):
     if name == 'spoofceleb':
         return load_spoofceleb(args)
 
+    if name == "diffssd":
+        return load_diffssd(args)
+
+    if name == "for":
+        return load_for(args)
+
     if name == "in_the_wild":
         return load_in_the_wild(args)
 
     if name == "mlaad":
         return load_mlaad(args)
 
-    if name == "diffssd":
-        return load_diffssd(args)
-
     return DATASET_REGISTRY[name](root=None)
+
+
+def load_train_domain_df(name, args):
+    """
+    Load the TRAIN split for a given corpus, to be used as the 'source' role
+    in directional class-conditional metrics.
+    """
+    train_df, _, _, _ = load_dataset(name, args)
+    if train_df is None:
+        print(f"[INFO] '{name}' has no train split -- eval-only, skipped as train-domain role.")
+        return None
+    return train_df
 
 
 def load_and_combine(names, args):
     dfs = []
-    print(names)
     for name in names:
         _, _, test_df_real, test_df_fake = load_dataset(name, args)
         dfs.extend([test_df_real, test_df_fake])
@@ -281,11 +363,6 @@ def load_and_combine(names, args):
 # ------------------------------------------------------------------------------
 # Dataset class for DataLoader, can use for all training/validation/test splits
 # ------------------------------------------------------------------------------
-
-import torch
-import torchaudio
-from torch.utils.data import Dataset
-
 
 class BuildDataset(Dataset):
     """

@@ -34,6 +34,10 @@ def main(args):
         train_df, val_df, _TR, _TF  = load_asvspoof5(args)
     elif args.train_datasets == ["spoofceleb"]:
         train_df, val_df, _TR, _TF  = load_spoofceleb(args)
+    elif args.train_datasets == ["diffssd"]:
+        train_df, val_df, _TR, _TF  = load_diffssd(args)
+    elif args.train_datasets == ["for"]:
+        train_df, val_df, _TR, _TF  = load_for(args)
     else:
         print("ERROR: dataset not supported\n")
 
@@ -84,7 +88,7 @@ def main(args):
                 "optimizer_state_dict": optimizer.state_dict(),
                 "min_loss": min_loss,
                 "args": vars(args),
-            }, output_path / f"best_val_loss_v1_retrain.pth")
+            }, output_path / f"best_val_loss_v1.pth")
         else:
             early_stopping += 1
 
