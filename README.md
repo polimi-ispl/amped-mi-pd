@@ -1,85 +1,79 @@
-# AMPED-MI-PD: 
+# AMPED-MI-PD
 
-## Direction
+## Overview
 
-Research Questions:
-- **RQ1**: Is geometry coherent across backbones?
-- **RQ2**: Is geometry robust under degradation?
-- **RQ3**: Does frozen embedding geometry predict generalization capabilities of a backbone even before training?
-- **RQ4**: Can we identify ad hoc data augmentations to enhance the geometry towards better performance? (if RQ1 holds)
+A project to investigate whether the **geometry of audio SSL embeddings** can predict and explain cross-corpus generalization in speech deepfake detection; and whether the same geometric reasoning can be extended to individual samples:
 
----
-
-## Current Setup
-
-Setup:
-- Backbones: w2v-base, w2v-large, XLSR
-- Corpora: ASVspoof2019, ASVspoof5, SpoofCeleb (+ MLAAD, In-the-Wild -- for RQ1)
-- Frozen geometry matrices computed from the pretrained backbone:
-  - NN-divergence (asymmetric)
-  - KMD (symmetric)
-  - MMD (symmetric)
-
-Task adaptation for RQ3:
-- Linear probing (backbone frozen + FC layer). Trying small MLP too (2 FC, ReLU).
-- 3 backbones × 3 training corpora = 9 checkpoints
-  
----
-
-## RQ1: Geometric Coherence
-
-**Result (N=10 corpus pairs, 5 datasets):**
-
-| Metric | Coherence | Details |
-|--------|-----------|---------|
-| **KMD** | ✅ Yes | ρ=0.77–0.89, p≤0.07 across all backbone pairs |
-| **NN-div** | ⚠️ Partial | ρ=0.67 (w2v-base ↔ large, p=0.06); xlsr diverges |
-| **MMD** | ❌ No | ρ≈0.0–0.6, p>0.11; backbone-dependent |
-
-**Preliminary Conclusion:** KMD captures backbone-agnostic corpus relationships; divergence and MMD are architecture-biased. KMD is the candidate for RQ3.
-
----
-## RQ2 
-
-TODO
+- **RQ1**: Can embedding topology predict cross-corpus generalization?
+- **RQ2**: Can the same argument be extended to individual samples (OOD detection / opt-out)?
 
 ---
 
-## RQ3 (In progress)
+## Experimental Setup
 
-Eval Procedure:
-- Each checkpoint is evaluated on all corpora.
-- Geometry/generalization correlation is computed over directed corpus pairs:
-  train corpus → test corpus. Details below.
+**Backbones** (frozen, linear probing): `w2v-base`, `w2v-large`, `XLSR`, `wavlm-base`, `wavlm-large`, `hubert-base`
 
-Correlation Procedure:
-- Frozen geometry distances are correlated with cross-corpus EER using Spearman rank correlation (ρ).
-- ρ ranges from -1 to +1:
-  - +1: strong positive association
-  - 0: no monotonic association
-  - -1: strong negative association
-- Statistical significance is estimated with a permutation test (p-value range: 0–1).
-  
-```
-In progress
-```
+**Datasets**: ASVspoof 2019, ASVspoof 5, SpoofCeleb, DiffSSD, FakeOrReal, In The Wild, MLAAD
 
-**Open questions**:
-1. Is there a metric among NN-div/KMD/MMD that better correlates with EER? (Try AUC?)
-2. Are there significant differences among backbones?
-3. If no correlation is found, increase the no. of datasets / find other metrics.
-4. If no correlation is found again, pazienza.
+Each backbone is trained on each dataset with a single FC head (30 checkpoints total). Performance is measured via **Equal Error Rate (EER)** across all source→target pairs (30 cross-domain pairs per backbone).
 
 ---
 
-## Files
+## RQ1 — Corpus-Level Geometric Diagnostic
 
-```
-1__train_models.py           → train w/ linear probe
-2__analyze_space.py          → extract embeddings, compute geometry
-3__eval_models.py            → cross-corpus EER evaluation
-4__correlate_geometry_generalization.py  → Spearman rho + permutation test
-src/data_utils.py            → stratified_subsample(), dataset loaders
-src/analysis_utils.py        → KMD, MMD, NN-divergence
-config/local.yaml            → paths, hyperparams
-```
+### Approach: Fisher LDA Transfer Score
+
+A Fisher LDA direction `w` is learned from source domain embeddings (the hyperplane separating real from fake). Target domain embeddings are projected onto `w` and scored by class separability: this is the **transfer score**.
+
+**Key result**: Fisher LDA transfer score correlates strongly with cross-corpus EER (Spearman ρ up to −0.97), making it a **low-cost proxy for generalization** without needing to train on the target.
+
+### Diagnostic Regimes
+
+Two quantities characterize each source→target pair:
+- **Direction alignment**: cosine similarity between source and target Fisher axes
+- **Transfer gap**: `fisher_transfer(A,A) − fisher_transfer(A,B)`
+
+These define 4 interpretable failure regimes:
+
+| Regime | Direction alignment | Transfer gap |
+|---|---|---|
+| **Axis Mismatch** | Low | High |
+| **Clean Transfer** | High | Low |
+| **Coincidental Transfer** | Low | Low |
+| **Intrinsic Overlap** | High | High |
+
+This allows geometric reasoning about *why* a model fails on a target domain.
+
+---
+
+## RQ2 — Sample-Level Opt-Out Strategy
+
+### Approach: Mahalanobis Distance
+
+For each target sample `x`, compute Mahalanobis distances to the real and fake centroids of the source domain:
+- `min_dist = min(dM(x, real), dM(x, fake))` : proximity to either class
+- `diff = |dM(x, real) − dM(x, fake)|` : decisiveness
+
+### 4 Sample Regimes
+
+| Regime | min_dist | diff |
+|---|---|---|
+| **Near Decisive** | Low | High |
+| **Near Ambiguous** | Low | Low |
+| **Far Ambiguous** | High | Low |
+| **Far Decisive** | High | High |
+
+### Opt-Out Criterion
+
+Keeping only **Near Decisive** samples (thresholds: `min_dist < 95th percentile`, `diff > 10th percentile` on source validation sets) yields a **14.75% relative EER improvement** on retained samples.
+
+The `diff` metric alone achieves ~5.6% relative AURC improvement over random rejection.
+
+---
+
+## Summary
+
+| Level | Tool | Result |
+|---|---|---|
+| Corpus | Fisher LDA transfer score | Strong negative correlation with EER; diagnostic regimes explain failure modes |
+| Sample | Mahalanobis `diff` + `min_dist` | Effective OOD opt-out; 14.75% EER improvement on Near Decisive samples |
