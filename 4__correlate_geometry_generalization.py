@@ -6,25 +6,28 @@ Correlates:
 
 import argparse
 from pathlib import Path
-
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
+from src.args import MODEL_CHOICES
 
 
-def load_divergence_matrix(save_path, model, metric="divergence", group_col="dataset", sample_n=10000, perturbation="none"):
-    path = Path(save_path) / model / metric / f"{metric}_{group_col}_{sample_n}_{perturbation}_7.csv"
+def load_geometry_matrix(save_path, model, metric="fisher_transfer", group_col="dataset", sample_n=10000, perturbation="none"):
+    fname = f"{metric}_{group_col}_{sample_n}_{perturbation}_7.csv"
+    path = Path(save_path) / model / metric / fname
+
     if not path.exists():
         raise FileNotFoundError(
             f"Missing frozen {metric} matrix: {path}\n"
             f"Run: python 2__analyze_space.py --model {model} "
             f"--perturbation none --test_datasets <your datasets> "
-            f"(group_col defaults to 'dataset' in config/local.yaml)"
-        )
+            f"(group_col defaults to 'dataset' in config/local.yaml)")
+
     return pd.read_csv(path, index_col=0)
 
 def load_eer_matrix(save_path, model, train_datasets):
-    """Assembles a (train_dataset x test_datasets) EER matrix"""
+    save_path = "./outputs"
+
     rows = {}
     for train_dataset in train_datasets:
         path = Path(save_path) / "eval" / f"eval_{model}_train-{train_dataset}_LP_7.csv"
@@ -36,6 +39,7 @@ def load_eer_matrix(save_path, model, train_datasets):
             )
         df = pd.read_csv(path)
         rows[train_dataset] = df.set_index("dataset")["eer"]
+
     eer_df = pd.DataFrame(rows).T  # index=train_dataset, columns=test_datasets
     return eer_df
 
@@ -77,7 +81,7 @@ def main(args):
 
     for metric in metrics:
         for model in args.models:
-            div_df = load_divergence_matrix(args.save_path, model, metric=metric)  # passa metric
+            div_df = load_geometry_matrix(args.save_path, model, metric=metric)  # passa metric
             eer_df = load_eer_matrix(args.save_path, model, train_datasets)
 
             div_df = div_df.loc[train_datasets, test_datasets]
@@ -114,9 +118,9 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Frozen geometry vs. cross-dataset generalization")
-    parser.add_argument("--save_path", type=str, default="./outputs")
-    parser.add_argument("--models", type=str, nargs="+", default=["w2v-base", "w2v-large", "xlsr"])
-    parser.add_argument("--metrics", type=str, nargs="+", default=["lda_transfer", "fisher_transfer", "cross_fisher"])
+    parser.add_argument("--save_path", type=str, default="./outputs_new")
+    parser.add_argument("--models", type=str, nargs="+", default=MODEL_CHOICES)
+    parser.add_argument("--metrics", type=str, nargs="+", default=["fisher_transfer"])
     parser.add_argument("--train_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "for"])
     parser.add_argument("--test_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "for", "in_the_wild", "mlaad"])
     parser.add_argument("--n_perm", type=int, default=10000)

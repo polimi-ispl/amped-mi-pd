@@ -339,15 +339,11 @@ def load_dataset(name, args):
 
 
 def load_train_domain_df(name, args):
-    """
-    Load the TRAIN split for a given corpus, to be used as the 'source' role
-    in directional class-conditional metrics.
-    """
-    train_df, _, _, _ = load_dataset(name, args)
+    train_df, val_df, _, _ = load_dataset(name, args)
     if train_df is None:
         print(f"[INFO] '{name}' has no train split -- eval-only, skipped as train-domain role.")
-        return None
-    return train_df
+        return None, None
+    return train_df, val_df
 
 
 def load_and_combine(names, args):
@@ -355,7 +351,6 @@ def load_and_combine(names, args):
     for name in names:
         _, _, test_df_real, test_df_fake = load_dataset(name, args)
         dfs.extend([test_df_real, test_df_fake])
-
     df = pd.concat(dfs, ignore_index=True)
     return df
 

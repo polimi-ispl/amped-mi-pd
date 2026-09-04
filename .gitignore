@@ -1,11 +1,11 @@
 
 # Ignore files
 config/local.yaml
-README.md
 
 # Ignore folders
 checkpoints/
 outputs/
+outputs_new/
 notebooks/
 
 ##############################################################

@@ -1,18 +1,21 @@
 from transformers import Wav2Vec2Model
 import torch.nn as nn
-from torch.nn import functional as F
 
 
-class W2VClassifier(nn.Module):
+class SSLClassifier(nn.Module):
     """
-    wav2vec2 backbone + small classification head.
+    SSL backbone (wav2vec2 / WavLM / HuBERT -- any HF class exposing the same
+    forward-returns-last_hidden_state interface, and a `.feature_extractor`
+    submodule with `_freeze_parameters()` for the CNN front-end) + small
+    classification head.
+    `model_class` defaults to Wav2Vec2Model.
     `forward` returns (logits, pooled_embedding) for training/eval.
     `get_embedding` returns just the pooled backbone embedding.
     """
 
-    def __init__(self, model_checkpoint):
+    def __init__(self, model_checkpoint, model_class=Wav2Vec2Model):
         super().__init__()
-        self.pretrained_model = Wav2Vec2Model.from_pretrained(model_checkpoint)
+        self.pretrained_model = model_class.from_pretrained(model_checkpoint)
         hidden_size = self.pretrained_model.config.hidden_size
 
         self.fc1 = nn.Linear(hidden_size, 2)

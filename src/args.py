@@ -4,7 +4,10 @@ Central place for CLI arguments.
 import argparse
 
 
-MODEL_CHOICES = ["w2v-base", "w2v-large", "xlsr"]
+MODEL_CHOICES = ["w2v-base", "w2v-large",
+                 "xlsr",
+                 "wavlm-base", "wavlm-large",
+                 "hubert-base"]
 
 # Names to pass to --train_datasets
 DATASET_CHOICES = [
@@ -44,7 +47,7 @@ def base_parser():
     p.add_argument("--prefetch", type=int, default=2)
 
     # I/O
-    p.add_argument("--save_path", type=str, default="./outputs",
+    p.add_argument("--save_path", type=str, default="./outputs_new",
                     help="Root directory for checkpoints, plots, logs")
 
     # Dataset roots
@@ -110,6 +113,10 @@ def get_analysis_args():
 
     parser.add_argument("--subsample_n", type=int, default=None,
                          help="Cap samples per group (args.group_col) for faster exploratory runs.")
+
+    parser.add_argument("--distance_metric", type=str, default="euclidean", choices=["euclidean", "cosine"],
+                         help="Distance metric for RQ1 geometry metrics (NN-divergence, KMD, MMD). Does not affect the RQ3 Fisher-LDA family "
+                              "which is covariance/projection-based, not distance-based.")
 
     parser.add_argument("--perturbation", type=str, default="none",
                         choices=["none", "mp3", "aac", "opus", "white_noise", "colored_noise", "bandpass", "lowpass", "highpass"],

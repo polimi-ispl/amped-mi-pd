@@ -1,17 +1,31 @@
 import torch
 import numpy as np
 from tqdm import tqdm
-from src.networks import W2VClassifier
-from transformers import Wav2Vec2FeatureExtractor
+from src.networks import SSLClassifier
+from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2Model, WavLMModel, HubertModel
 from transformers import logging
 logging.set_verbosity_error()
 from sklearn.metrics import balanced_accuracy_score
 
 
+# ~90-95M tier: w2v-base, wavlm-base, hubert-base.
+# ~300M tier: w2v-large, xlsr (multilingual), wavlm-large.
 MODEL_NAMES = {
     "w2v-base": "facebook/wav2vec2-base",
     "w2v-large": "facebook/wav2vec2-large",
     "xlsr": "facebook/wav2vec2-xls-r-300m",
+    "wavlm-base": "microsoft/wavlm-base",
+    "wavlm-large": "microsoft/wavlm-large",
+    "hubert-base": "facebook/hubert-base-ls960",
+}
+
+MODEL_CLASSES = {
+    "w2v-base": Wav2Vec2Model,
+    "w2v-large": Wav2Vec2Model,
+    "xlsr": Wav2Vec2Model,
+    "wavlm-base": WavLMModel,
+    "wavlm-large": WavLMModel,
+    "hubert-base": HubertModel,
 }
 
 
@@ -21,8 +35,14 @@ def load_model(model_key, checkpoint_path=None):
                           f"Available: {list(MODEL_NAMES.keys())}")
 
     model_name = MODEL_NAMES[model_key]
+    model_class = MODEL_CLASSES[model_key]
+    # Wav2Vec2FeatureExtractor.from_pretrained pulls each checkpoint's own
+    # preprocessor_config.json -- WavLM/HuBERT repos on the HF hub declare
+    # feature_extractor_type: Wav2Vec2FeatureExtractor (same raw-waveform CNN
+    # front-end config format), so this generalizes as-is. It also means each
+    # checkpoint's own do_normalize flag is respected --important, don't hardcode.
     processor = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
-    model = W2VClassifier(model_name)
+    model = SSLClassifier(model_name, model_class=model_class)
 
     start_epoch, min_loss = 0, float("inf")
     if checkpoint_path:
@@ -33,7 +53,6 @@ def load_model(model_key, checkpoint_path=None):
         print(f"Loaded checkpoint: {checkpoint_path} (epoch {start_epoch})")
     print()
     return model, processor, start_epoch, min_loss
-
 
 def build_optimizer(model, learning_rate, backbone_lr=None):
     """
@@ -90,7 +109,6 @@ def training_loop(train_loader, model, optim, criterion, device, grad_clip=1.0):
     balanced_acc = balanced_accuracy_score(all_labels, all_preds)
     return running_loss / num_total, balanced_acc * 100
 
-
 @torch.no_grad()
 def validation_loop(data_loader, model, criterion, device):
     running_loss, num_total = 0.0, 0.0
@@ -118,7 +136,6 @@ def validation_loop(data_loader, model, criterion, device):
     balanced_acc = balanced_accuracy_score(all_labels, all_preds)
     return running_loss / num_total, balanced_acc * 100
 
-
 @torch.no_grad()
 def run_inference(data_loader, model, device):
     """
@@ -140,7 +157,6 @@ def run_inference(data_loader, model, device):
     labels = np.concatenate(all_labels)
     scores = np.concatenate(all_scores)
     return labels, scores
-
 
 @torch.no_grad()
 def extract_embeddings(model, data_loader, device):
