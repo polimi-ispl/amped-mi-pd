@@ -1,12 +1,16 @@
 
 # Ignore files
 config/local.yaml
+notebooks/rq1_part_2_old.ipynb
+notebooks/rq2.ipynb
 
 # Ignore folders
 checkpoints/
-outputs/
 outputs_new/
-notebooks/
+
+outputs/*
+!outputs/eval/
+!outputs/eval/**
 
 ##############################################################
 

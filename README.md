@@ -15,7 +15,7 @@ A project to investigate whether the **geometry of audio SSL embeddings** can pr
 
 **Datasets**: ASVspoof 2019, ASVspoof 5, SpoofCeleb, DiffSSD, FakeOrReal, In The Wild, MLAAD
 
-Each backbone is trained on each dataset with a single FC head (30 checkpoints total). Performance is measured via **Equal Error Rate (EER)** across all source→target pairs (30 cross-domain pairs per backbone).
+Each backbone is trained on each dataset with a single FC head (30 checkpoints total). Performance is measured via **Equal Error Rate (DD EER)** across all source→target pairs (30 cross-domain pairs per backbone).
 
 ---
 
@@ -23,24 +23,24 @@ Each backbone is trained on each dataset with a single FC head (30 checkpoints t
 
 ### Approach: Fisher LDA Transfer Score
 
-A Fisher LDA direction `w` is learned from source domain embeddings (the hyperplane separating real from fake). Target domain embeddings are projected onto `w` and scored by class separability: this is the **transfer score**.
+A Fisher LDA direction `w` is learned from source domain embeddings (the hyperplane separating real from fake). Target domain embeddings are projected onto `w` and another EER is computed from here, the **SS EER**.
 
-**Key result**: Fisher LDA transfer score correlates strongly with cross-corpus EER (Spearman ρ up to −0.97), making it a **low-cost proxy for generalization** without needing to train on the target.
+**Key result**: SS EER correlates strongly with DD EER (Spearman ρ towards 1), making it a **low-cost proxy for generalization** without needing to train on the target.
 
 ### Diagnostic Regimes
 
 Two quantities characterize each source→target pair:
 - **Direction alignment**: cosine similarity between source and target Fisher axes
-- **Transfer gap**: `fisher_transfer(A,A) − fisher_transfer(A,B)`
+- **Transfer gap**: `SS_EER(A,A) − SS_EER(A,B)`
 
 These define 4 interpretable failure regimes:
 
 | Regime | Direction alignment | Transfer gap |
-|---|---|---|
-| **Axis Mismatch** | Low | High |
-| **Clean Transfer** | High | Low |
-| **Coincidental Transfer** | Low | Low |
-| **Intrinsic Overlap** | High | High |
+|---|---|--------------|
+| **Axis Mismatch** | Low | Low          |
+| **Clean Transfer** | High | High         |
+| **Coincidental Transfer** | Low | High         |
+| **Intrinsic Overlap** | High | Low          |
 
 This allows geometric reasoning about *why* a model fails on a target domain.
 
@@ -73,7 +73,7 @@ The `diff` metric alone achieves ~5.6% relative AURC improvement over random rej
 
 ## Summary
 
-| Level | Tool | Result |
-|---|---|---|
-| Corpus | Fisher LDA transfer score | Strong negative correlation with EER; diagnostic regimes explain failure modes |
-| Sample | Mahalanobis `diff` + `min_dist` | Effective OOD opt-out; 14.75% EER improvement on Near Decisive samples |
+| Level | Tool                            | Result                                                                                 |
+|---|---------------------------------|----------------------------------------------------------------------------------------|
+| Corpus | LDA statistical (SS) EER        | Strong correlation with data-driven (DD) EER; diagnostic regimes explain failure modes |
+| Sample | Mahalanobis `diff` + `min_dist` | Effective OOD opt-out; 14.75% EER improvement on Near Decisive samples                 |

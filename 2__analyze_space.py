@@ -8,7 +8,7 @@ from src.data_utils import load_and_combine, load_train_domain_df, stratified_su
 from src.model_utils import load_model, extract_embeddings
 from src.analysis_utils import (compute_simplified_lda_score, compute_fisher_lda_score,
                                 compute_direction_alignment, compute_transfer_gap,
-                                mahalanobis_qq_plot, compute_mahalanobis_distance)
+                                compute_mahalanobis_distance)
 import pandas as pd
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -75,24 +75,23 @@ def main(args):
     emb_matrix = extract_embeddings(model, data_loader, device)
 
 
-    # # LDA ANALYSIS
-    # lda_df = compute_lda_transfer_score(source_emb_matrix, source_df, emb_matrix, test_df, args)
-    # f_lda_df = compute_fisher_transfer_score(source_emb_matrix, source_df, emb_matrix, test_df, args, shrinkage=0.1)
-    # align_df = compute_direction_alignment(source_emb_matrix, source_df, emb_matrix, test_df, args)
-    # gap_df = compute_transfer_gap(f_lda_df)  # embedding-free, derived from fisher_transfer
-    #
-    # for name, matrix_df in [("lda_transfer", lda_df), ("fisher_transfer", f_lda_df),
-    #                          ("direction_alignment", align_df), ("transfer_gap", gap_df)]:
-    #     out_dir = Path(args.save_path) / name
-    #     out_dir.mkdir(parents=True, exist_ok=True)
-    #     out_path = out_dir / f"{name}_{args.group_col}_{args.subsample_n}_{args.perturbation}_{len(args.test_datasets)}.csv"
-    #     matrix_df.to_csv(out_path)
-    #     print(f"Saved {name} matrix -> {out_path}")
+    # LDA ANALYSIS
+    f_lda_df = compute_fisher_lda_score(source_emb_matrix, source_df, emb_matrix, test_df, args, shrinkage=0.1)
+    align_df = compute_direction_alignment(source_emb_matrix, source_df, emb_matrix, test_df, args)
+    gap_df = compute_transfer_gap(f_lda_df)  # embedding-free, derived from fisher_transfer
+
+    for name, matrix_df in [("fisher_transfer", f_lda_df),
+                             ("direction_alignment", align_df), ("transfer_gap", gap_df)]:
+        out_dir = Path(args.save_path) / name
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"{name}_{args.group_col}_{args.subsample_n}_{args.perturbation}_{len(args.test_datasets)}_projEER.csv"
+        matrix_df.to_csv(out_path)
+        print(f"Saved {name} matrix -> {out_path}")
 
 
-    # # MAHALANOBIS QQ TEST
-    # qq_dir = Path(args.save_path) / "mahalanobis_qq"
-    # qq_dir.mkdir(parents=True, exist_ok=True)
+    # # MAHALANOBIS DIST ANALYSIS
+    # mahalanobis_dir = Path(args.save_path) / "mahalanobis_dist"
+    # mahalanobis_dir.mkdir(parents=True, exist_ok=True)
     #
     # train_domains = sorted(source_df["dataset"].unique())
     # for d in train_domains:
@@ -100,52 +99,27 @@ def main(args):
     #     emb_d = source_emb_matrix[mask]
     #     labels_d = source_df.loc[mask, "label"].values
     #
-    #     mean_d = emb_d.mean(axis=0)
-    #     std_d = emb_d.std(axis=0) + 1e-8
-    #     emb_d_std = (emb_d - mean_d) / std_d
+    #     print(f"\nComputing mahalanobis distance for {d}...")
+    #     mahalanobis_df = compute_mahalanobis_distance(emb_d, labels_d, emb_matrix, test_df)
+    #     print("Done.")
     #
-    #     for class_label, class_name in [(0, "bonafide"), (1, "spoof")]:
-    #         if (labels_d == class_label).sum() == 0:
-    #             continue
-    #         fig, d2 = mahalanobis_qq_plot(
-    #             emb_d_std, labels_d, class_label, shrinkage=0.1,
-    #             title=f"{args.model} | {d} | {class_name}"
-    #         )
-    #         fig.savefig(qq_dir / f"{d}_{class_name}.png", dpi=120)
-    #         plt.close(fig)
-
-
-    # MAHALANOBIS DIST ANALYSIS
-    mahalanobis_dir = Path(args.save_path) / "mahalanobis_dist"
-    mahalanobis_dir.mkdir(parents=True, exist_ok=True)
-
-    train_domains = sorted(source_df["dataset"].unique())
-    for d in train_domains:
-        mask = (source_df["dataset"] == d).values
-        emb_d = source_emb_matrix[mask]
-        labels_d = source_df.loc[mask, "label"].values
-
-        print(f"\nComputing mahalanobis distance for {d}...")
-        mahalanobis_df = compute_mahalanobis_distance(emb_d, labels_d, emb_matrix, test_df)
-        print("Done.")
-
-        print(f"\nNow the validation set...")
-        _, val_df_d = load_train_domain_df(d, args)
-        print("Done.")
-
-        val_dataset = BuildDataset(val_df_d, processor, args.sampling_rate, args.win_len, deterministic=True)
-        val_loader = DataLoader(val_dataset, batch_size=args.batch_size_test, shuffle=False, num_workers=args.n_workers, prefetch_factor=args.prefetch)
-
-        val_emb_matrix = extract_embeddings(model, val_loader, device)
-        val_mahalanobis_df = compute_mahalanobis_distance(emb_d, labels_d, val_emb_matrix, val_df_d)
-
-        val_mahalanobis_path = mahalanobis_dir / f"mahalanobis_validation_source-{d}.csv"
-        val_mahalanobis_df.to_csv(val_mahalanobis_path, index=False)
-        print(f"Saved @ {val_mahalanobis_path}\n")
-
-        mahalanobis_path = mahalanobis_dir / f"mahalanobis_scores_source-{d}.csv"
-        mahalanobis_df.to_csv(mahalanobis_path, index=False)
-        print(f"Saved @ {mahalanobis_path}\n")
+    #     print(f"\nNow the validation set...")
+    #     _, val_df_d = load_train_domain_df(d, args)
+    #     print("Done.")
+    #
+    #     val_dataset = BuildDataset(val_df_d, processor, args.sampling_rate, args.win_len, deterministic=True)
+    #     val_loader = DataLoader(val_dataset, batch_size=args.batch_size_test, shuffle=False, num_workers=args.n_workers, prefetch_factor=args.prefetch)
+    #
+    #     val_emb_matrix = extract_embeddings(model, val_loader, device)
+    #     val_mahalanobis_df = compute_mahalanobis_distance(emb_d, labels_d, val_emb_matrix, val_df_d)
+    #
+    #     val_mahalanobis_path = mahalanobis_dir / f"mahalanobis_validation_source-{d}.csv"
+    #     val_mahalanobis_df.to_csv(val_mahalanobis_path, index=False)
+    #     print(f"Saved @ {val_mahalanobis_path}\n")
+    #
+    #     mahalanobis_path = mahalanobis_dir / f"mahalanobis_scores_source-{d}.csv"
+    #     mahalanobis_df.to_csv(mahalanobis_path, index=False)
+    #     print(f"Saved @ {mahalanobis_path}\n")
 
 
 

@@ -11,7 +11,7 @@ from src.args import get_eval_args, MODEL_CHOICES
 from src.utils import seed_everything, get_device, load_config, compute_eer
 from src.data_utils import stratified_subsample, load_and_combine, BuildDataset
 from src.model_utils import load_model, run_inference
-
+import numpy as np
 
 # def evaluate_on(df, name, model, processor, args, device):
 #     """Runs the model on `df` (already containing 'path'/'label') and prints AUC/EER."""
@@ -36,7 +36,16 @@ def evaluate_on(df, name, model, processor, args, device):
     labels, scores = run_inference(loader, model, device)
 
     auc = roc_auc_score(labels, scores)
-    eer, _ = compute_eer(labels, scores)
+
+    # # OPT 1) EER
+    # eer, _ = compute_eer(labels, scores)
+
+    # OPT 2) Transfer Score (keeping eer as variable name for simplicity)
+    scores_real = scores[labels == 0]
+    scores_fake = scores[labels == 1]
+    mean_diff = scores_fake.mean() - scores_real.mean()
+    pooled_var = scores_real.var() + scores_fake.var()
+    eer = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
 
     print(f"{name:15s} | {len(labels):7d} | {auc:6.4f} | {eer * 100:6.2f}%")
 
@@ -106,7 +115,7 @@ def main(args):
 
         out_dir = Path(args.save_path) / "eval"
         out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"full_eval_{args.model}_train-{train_dataset}_LP_{len(args.test_datasets)}.csv"
+        out_path = out_dir / f"full_eval_{args.model}_train-{train_dataset}_LP_{len(args.test_datasets)}_TSCORE.csv"
 
         results_df = pd.DataFrame(results)
         results_df.insert(0, "train_dataset", train_dataset)
@@ -118,7 +127,7 @@ def main(args):
         per_utt_all.insert(0, "train_dataset", train_dataset)
         per_utt_all.insert(0, "model", args.model)
 
-        per_utt_path = out_dir / f"eval_scores_{args.model}_train-{train_dataset}_LP_{len(args.test_datasets)}.csv"
+        per_utt_path = out_dir / f"eval_scores_{args.model}_train-{train_dataset}_LP_{len(args.test_datasets)}_TSCORE.csv"
         per_utt_all.to_csv(per_utt_path, index=False)
         print(f"Saved per-utterance scores -> {per_utt_path} \n")
 

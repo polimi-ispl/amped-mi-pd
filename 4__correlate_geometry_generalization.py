@@ -13,7 +13,7 @@ from src.args import MODEL_CHOICES
 
 
 def load_geometry_matrix(save_path, model, metric="fisher_transfer", group_col="dataset", sample_n=10000, perturbation="none"):
-    fname = f"{metric}_{group_col}_{sample_n}_{perturbation}_7.csv"
+    fname = f"{metric}_{group_col}_{sample_n}_{perturbation}_7_projEER.csv"
     path = Path(save_path) / model / metric / fname
 
     if not path.exists():

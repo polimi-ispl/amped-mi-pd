@@ -5,7 +5,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
-
+from sklearn.metrics import roc_curve
 
 # ---------------------------------- Helper functions ---------------------------------- #
 def _save_heatmap(matrix, names, args, subdir, xlabel, ylabel, cmap="viridis", row_labels=None, dist_metric=None):
@@ -55,38 +55,6 @@ def _pooled_within_class_scatter(embeddings, labels, shrinkage=0.1):
     cov = (resid.T @ resid) / max(n - 1, 1) # sample covariance matrix (d × d); max(n-1, 1) avoids division by 0
     target = np.eye(d) * (np.trace(cov) / d)  # target = covariance matrix if the space was isotropic
     return (1 - shrinkage) * cov + shrinkage * target  # push covariance matrix towards isotropy a little
-
-def mahalanobis_qq_plot(embeddings, labels, class_label, shrinkage=0.1, title=""):
-    """
-    Q-Q plot: distanze di Mahalanobis al quadrato (rispetto al centroide della propria classe) vs quantili teorici chi2(d).
-    Assume embeddings già standardizzati.
-    """
-    mask = labels == class_label
-    X = embeddings[mask]
-    mu = X.mean(axis=0)
-    resid = X - mu
-    n, d = resid.shape
-
-    cov = (resid.T @ resid) / (n - 1)
-    target = np.eye(d) * (np.trace(cov) / d)
-    Sw = (1 - shrinkage) * cov + shrinkage * target
-    Sw_inv = np.linalg.inv(Sw)
-
-    d2 = np.einsum('ij,jk,ik->i', resid, Sw_inv, resid)  # dist^2 per sample
-
-    d2_sorted = np.sort(d2)
-    probs = (np.arange(1, n + 1) - 0.5) / n
-    theoretical = stats.chi2.ppf(probs, df=d)
-
-    fig, ax = plt.subplots(figsize=(5, 5))
-    ax.scatter(theoretical, d2_sorted, s=4, alpha=0.4)
-    lim = max(theoretical.max(), d2_sorted.max())
-    ax.plot([0, lim], [0, lim], 'r--', lw=1)
-    ax.set_xlabel("Quantili teorici chi2(d)")
-    ax.set_ylabel("Observed Mahalanobis² distance")
-    ax.set_title(title)
-    return fig, d2
-
 
 # ---------------------------------- Geometry Metrics ---------------------------------- #
 
@@ -155,9 +123,17 @@ def compute_simplified_lda_score(source_emb, source_df, target_emb, target_df, a
             if len(proj_real) == 0 or len(proj_fake) == 0:
                 continue
 
-            mean_diff = proj_fake.mean() - proj_real.mean()
-            pooled_var = proj_real.var() + proj_fake.var()
-            score_matrix[i, j] = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
+            # # OPT 1) Transfer Score
+            # mean_diff = proj_fake.mean() - proj_real.mean()
+            # pooled_var = proj_real.var() + proj_fake.var()
+            # score_matrix[i, j] = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
+
+            # OPT 2) Projection EER
+            fpr, tpr, thresholds = roc_curve(labels_test, proj, pos_label=1)
+            fnr = 1 - tpr
+            idx = np.nanargmin(np.abs(fpr - fnr))
+            eer = (fpr[idx] + fnr[idx]) / 2
+            score_matrix[i, j] = eer
 
     _save_heatmap(score_matrix, test_domains, args, "lda_transfer",
                    xlabel="Test domain (eval split)", ylabel="Train domain (train split, discriminant axis)",
@@ -241,15 +217,23 @@ def compute_fisher_lda_score(source_emb, source_df, target_emb, target_df, args,
             emb_test = (target_emb[mask] - mean_d) / std_d
             labels_test = target_df.loc[mask, "label"].values
 
-            proj = emb_test @ w
+            proj = emb_test @ w  # matmul(emb_test, w)
             proj_real = proj[labels_test == 0]
             proj_fake = proj[labels_test == 1]
             if len(proj_real) == 0 or len(proj_fake) == 0:
                 continue
 
-            mean_diff = proj_fake.mean() - proj_real.mean()
-            pooled_var = proj_real.var() + proj_fake.var()
-            score_matrix[i, j] = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
+            # # OPT 1) Transfer Score
+            # mean_diff = proj_fake.mean() - proj_real.mean()
+            # pooled_var = proj_real.var() + proj_fake.var()
+            # score_matrix[i, j] = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
+
+            # OPT 2) Projection EER
+            fpr, tpr, thresholds = roc_curve(labels_test, proj, pos_label=1)
+            fnr = 1 - tpr
+            idx = np.nanargmin(np.abs(fpr - fnr))
+            eer = (fpr[idx] + fnr[idx]) / 2
+            score_matrix[i, j] = eer
 
     _save_heatmap(score_matrix, test_domains, args, "fisher_transfer",
                   xlabel="Test domain (eval split)", ylabel="Train domain (train split, Fisher axis)",
@@ -310,7 +294,7 @@ def compute_mahalanobis_distance(emb_d, labels_d, target_emb, target_df):
 
     return mahalanobis_df
 
-# ---------------------------------- F. LDA Analysis ---------------------------------- #
+# ---------------------------------- LDA Analysis ---------------------------------- #
 
 def compute_direction_alignment(source_emb, source_df, target_emb, target_df, args, shrinkage=0.1):
     """
