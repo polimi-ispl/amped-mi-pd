@@ -3,6 +3,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 import os
 from src.args import get_analysis_args, MODEL_CHOICES
+from src.perturbations import params_to_dict, params_to_str
 from src.utils import seed_everything, get_device, load_config
 from src.data_utils import load_and_combine, load_train_domain_df, stratified_subsample, BuildDataset
 from src.model_utils import load_model, extract_embeddings
@@ -22,6 +23,20 @@ def main(args):
     print(f"Model: {args.model}")
     print(f"Test datasets: {args.test_datasets}")
     print(f"Perturbation: {args.perturbation}, params: {args.perturbation_params}\n")
+
+    if args.perturbation != "none":
+        params_dict = params_to_dict(args.perturbation_params)
+        params_str = params_to_str(params_dict)
+
+    out_dir = Path(args.save_path) / args.model / 'fisher_transfer'
+    if args.perturbation == "none":
+        out_path = out_dir / f"fisher_transfer_{args.group_col}_{args.subsample_n}_{args.perturbation}_{len(args.test_datasets)}_projEER.csv"
+    else:   
+        out_path = out_dir / f"fisher_transfer_{args.group_col}_{args.subsample_n}_{args.perturbation}_{params_str}_{len(args.test_datasets)}_projEER.csv"
+    print(out_path)
+    if os.path.exists(out_path):
+        print(f"\n[INFO] Found existing fisher_transfer results @ {out_path}. Skipping...")
+        return
 
     # MODEL
     model, processor, _, _ = load_model(args.model)
@@ -84,7 +99,10 @@ def main(args):
                              ("direction_alignment", align_df), ("transfer_gap", gap_df)]:
         out_dir = Path(args.save_path) / name
         out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"{name}_{args.group_col}_{args.subsample_n}_{args.perturbation}_{len(args.test_datasets)}_projEER.csv"
+        if args.perturbation == "none":
+            out_path = out_dir / f"{name}_{args.group_col}_{args.subsample_n}_{args.perturbation}_{len(args.test_datasets)}_projEER.csv"
+        else:   
+            out_path = out_dir / f"{name}_{args.group_col}_{args.subsample_n}_{args.perturbation}_{params_str}_{len(args.test_datasets)}_projEER.csv"
         matrix_df.to_csv(out_path)
         print(f"Saved {name} matrix -> {out_path}")
 

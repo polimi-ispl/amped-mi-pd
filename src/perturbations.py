@@ -1,9 +1,18 @@
 import numpy as np
 import pandas as pd
-import io
+import io, ast
 from scipy.signal import butter, lfilter
 from pydub import AudioSegment
 
+def params_to_dict(params):
+    return {
+        key: value
+        for item in params
+        for key, value in [item.split("=")]
+    }
+
+def params_to_str(params_dict):
+    return "&".join(f"{key}={value}" for key, value in params_dict.items())
 
 def mp3_compress(signal, sr, bitrate):
     int16 = np.clip(signal * 32767, -32768, 32767).astype(np.int16)
@@ -25,11 +34,11 @@ def aac_compress(signal, sr, bitrate):
     int16 = np.clip(signal * 32767, -32768, 32767).astype(np.int16)
     audio = AudioSegment(int16.tobytes(), frame_rate=sr, sample_width=2, channels=1)
     buffer = io.BytesIO()
-    audio.export(buffer, format="adts", bitrate=bitrate, codec="aac")
+    audio.export(buffer, format="mp4", bitrate=bitrate, codec="aac")    
     buffer.seek(0)
-    perturbed = AudioSegment.from_file(buffer, format="adts")
+    perturbed = AudioSegment.from_file(buffer, format="mp4")
     samples = np.array(perturbed.get_array_of_samples()).astype(np.float32)
-    samples /= np.max(np.abs(samples)) + 1e-12
+    samples /= 32768.0
     signal = samples
     sr = perturbed.frame_rate
     return signal, sr
@@ -39,11 +48,11 @@ def opus_compress(signal, sr, bitrate):
     int16 = np.clip(signal * 32767, -32768, 32767).astype(np.int16)
     audio = AudioSegment(int16.tobytes(), frame_rate=sr, sample_width=2, channels=1)
     buffer = io.BytesIO()
-    audio.export(buffer, format="opus", bitrate=bitrate, codec="libopus")
+    audio.export(buffer, format="ogg", codec="libopus", bitrate=bitrate)    
     buffer.seek(0)
-    perturbed = AudioSegment.from_file(buffer, format="opus")
+    perturbed = AudioSegment.from_file(buffer, format="ogg")
     samples = np.array(perturbed.get_array_of_samples()).astype(np.float32)
-    samples /= np.max(np.abs(samples)) + 1e-12
+    samples /= 32768.0
     signal = samples
     sr = perturbed.frame_rate
     return signal, sr
@@ -62,31 +71,41 @@ def add_colored_noise(signal, sr, snr_db, color="pink"):
     white = np.random.randn(n_samples)
 
     freqs = np.fft.rfftfreq(n_samples)
-    freqs[0] = 1e-10
 
     if color == "pink":
-        power = freqs ** (-0.5)
+        exponent = -0.5
     elif color == "brown":
-        power = freqs ** (-1.0)
+        exponent = -1.0
     else:
         raise ValueError("color must be pink/brown")
 
+    power = np.zeros_like(freqs)
+    power[1:] = freqs[1:] ** exponent   
+
     spectrum = np.fft.rfft(white) * power
     noise = np.fft.irfft(spectrum, n=n_samples)
+    noise -= noise.mean() 
 
     signal_power = np.mean(signal ** 2)
     noise_power = signal_power / (10 ** (snr_db / 10))
     noise *= np.sqrt(noise_power / np.mean(noise ** 2))
-    noise = noise / np.std(noise)
-    signal = signal + noise
 
-    return signal, sr
+    return signal + noise, sr
 
 
 def bandpass_filter(signal, sr, lowcut=300, highcut=3400, order=5):
     nyq = 0.5 * sr
+
     low = lowcut / nyq
     high = highcut / nyq
+
+    if not (0 < low < high < 1):
+        raise ValueError(
+            f"Invalid bandpass parameters: "
+            f"sr={sr}, lowcut={lowcut}, highcut={highcut}, "
+            f"normalized=({low:.3f}, {high:.3f})"
+        )
+
     b, a = butter(order, [low, high], btype='band')
     return lfilter(b, a, signal), sr
 
@@ -104,7 +123,8 @@ def highpass_filter(signal, sr, cutoff=300, order=5):
 
 
 def apply_perturbation(signal, sr, method="none", params=None):
-    params = params if params is not None else {}
+    if method != "none":
+        params = params_to_dict(params)
 
     if method == "mp3":
         signal, sr = mp3_compress(signal, sr, params["bitrate"])
@@ -115,25 +135,25 @@ def apply_perturbation(signal, sr, method="none", params=None):
     elif method == "opus":
         signal, sr = opus_compress(signal, sr, params["bitrate"])
 
-    elif method == "white_noise":
-        signal, sr = add_white_noise(signal, sr, params["snr_db"])
+    elif method == "white-noise":
+        signal, sr = add_white_noise(signal, sr, float(params["snr-db"]))
 
-    elif method == "colored_noise":
-        signal, sr = add_colored_noise(signal, sr, params["snr_db"], params["color"])
+    elif method == "colored-noise":
+        signal, sr = add_colored_noise(signal, sr, float(params["snr-db"]), params["color"])
 
     elif method == "bandpass":
         signal, sr = bandpass_filter(
-            signal, sr, params["lowcut"], params["highcut"], params["order"]
+            signal, sr, float(params["lowcut"]), float(params["highcut"]), int(params["order"])
         )
 
     elif method == "lowpass":
         signal, sr = lowpass_filter(
-            signal, sr, params["cutoff"], params["order"]
+            signal, sr, float(params["cutoff"]), int(params["order"])
         )
 
     elif method == "highpass":
         signal, sr = highpass_filter(
-            signal, sr, params["cutoff"], params["order"]
+            signal, sr, float(params["cutoff"]), int(params["order"])
         )
 
 

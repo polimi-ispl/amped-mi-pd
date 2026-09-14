@@ -119,16 +119,16 @@ def get_analysis_args():
                               "which is covariance/projection-based, not distance-based.")
 
     parser.add_argument("--perturbation", type=str, default="none",
-                        choices=["none", "mp3", "aac", "opus", "white_noise", "colored_noise", "bandpass", "lowpass", "highpass"],
+                        choices=["none", "mp3", "aac", "opus", "white-noise", "colored-noise", "bandpass", "lowpass", "highpass"],
                         help="Perturbation to apply to the audio before extracting embeddings.")
 
-    parser.add_argument("--perturbation_params", type=str, default="{}",
+    parser.add_argument("--perturbation_params", type=str, default="{}", nargs="+",
                         help="Perturbation parameters. In the YAML config, provide this as a native mapping "
                           "(e.g. mp3 -> 'bitrate: 32k' / "
                           "aac -> 'bitrate: 32k' / "
                           "opus -> 'bitrate: 32k' / "
-                          "white_noise -> 'snr_db: 10' / "
-                          "colored_noise -> 'color: pink' / 'snr_db: 10' / "
+                          "white-noise -> 'snr-db: 10' / "
+                          "colored-noise -> 'color: pink' / 'snr-db: 10' / "
                           "bandpass -> 'lowcut: 300' / 'highcut: 3400' / 'order: 5' "
                           "lowpass -> 'cutoff: 3000' / 'order: 5' "
                           "highpass -> 'cutoff: 300' / 'order: 5' "

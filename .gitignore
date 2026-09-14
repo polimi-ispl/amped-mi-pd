@@ -222,3 +222,7 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+run_perturbations.sh
+outputs_new_old/
+outputs_new-old-radar/
