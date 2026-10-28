@@ -102,7 +102,8 @@ def compute_ss_eer(source_emb, source_df, target_emb, target_df, shrinkage=0.1):
 
 def compute_direction_alignment(source_emb, source_df, target_emb, target_df, shrinkage=0.1):
     """
-    Direction alignment, align(A, B) = |w_A . w_B| (Eq. 4). The target direction w_B is
+    Direction alignment, align(A, B) = w_A . w_B (Eq. 4), the cosine similarity of the
+    two unit-norm directions. The target direction w_B is
     estimated on B's embeddings standardized with A's statistics, so that both
     directions live in the same coordinate system.
     """
@@ -129,7 +130,7 @@ def compute_direction_alignment(source_emb, source_df, target_emb, target_df, sh
             if w_b is None:
                 print(f"[WARN] could not compute target Fisher direction for '{b}' (source '{a}') -- skipped.")
                 continue
-            score_matrix[i, j] = float(np.abs(np.dot(w_a, w_b)))
+            score_matrix[i, j] = float(np.dot(w_a, w_b))
 
     return pd.DataFrame(score_matrix, index=train_domains, columns=test_domains)
 

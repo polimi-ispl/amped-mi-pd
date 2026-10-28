@@ -16,7 +16,7 @@ This repository contains the code and the full results of the paper. We show tha
 |---|---|
 | **DD-EER**(A, B) | EER on target B of a linear probe *trained* on source A (data-driven) |
 | **SS-EER**(A, B) | EER on target B of the projection onto the Fisher LDA direction w<sub>A</sub> of source A (statistical) |
-| **Direction alignment**(A, B) | \|w<sub>A</sub><sup>⊤</sup>w<sub>B</sub>\|, with w<sub>B</sub> estimated on B standardized with A's statistics |
+| **Direction alignment**(A, B) | Cosine similarity w<sub>A</sub><sup>⊤</sup>w<sub>B</sub>, with w<sub>B</sub> estimated on B standardized with A's statistics |
 | **Transfer gap**(A→B) | SS-EER(A, A) − SS-EER(A, B), in EER points (≈ 0: little loss; strongly negative: large loss) |
 
 All values are in % unless stated otherwise.
