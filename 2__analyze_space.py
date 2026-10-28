@@ -16,8 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def main(args):
-    device = get_device(args.gpu)
+def main(args, device):
 
     print(f"Model: {args.model}")
     print(f"Test datasets: {args.test_datasets}")
@@ -48,7 +47,7 @@ def main(args):
     source_loader = DataLoader(source_dataset, batch_size=args.batch_size_test, shuffle=False,
                                 num_workers=args.n_workers, prefetch_factor=args.prefetch)
 
-    print(f"\nExtracting {args.model} embeddings (train/source split...")
+    print(f"\nExtracting {args.model} embeddings (train/source split)...")
     source_emb_matrix = extract_embeddings(model, source_loader, device)
 
 
@@ -80,11 +79,11 @@ def main(args):
     align_df = compute_direction_alignment(source_emb_matrix, source_df, emb_matrix, test_df, args)
     gap_df = compute_transfer_gap(f_lda_df)  # embedding-free, derived from fisher_transfer
 
-    for name, matrix_df in [("fisher_transfer", f_lda_df),
-                             ("direction_alignment", align_df), ("transfer_gap", gap_df)]:
+    for name, matrix_df in [("fisher_transfer", f_lda_df), ("direction_alignment", align_df), ("transfer_gap", gap_df)]:
+    # for name, matrix_df in [("fisher_transfer", f_lda_df)]:
         out_dir = Path(args.save_path) / name
         out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"{name}_{args.group_col}_{args.subsample_n}_{args.perturbation}_{len(args.test_datasets)}_projEER.csv"
+        out_path = out_dir / f"{name}_{args.group_col}_{args.subsample_n}_{args.perturbation}_{len(args.test_datasets)}_projEER_STD.csv"
         matrix_df.to_csv(out_path)
         print(f"Saved {name} matrix -> {out_path}")
 
@@ -135,7 +134,9 @@ if __name__ == "__main__":
 
     # Automatized over all backbones, just leave a random model name to the CLI and it will run all of them.
     base_save_path = args.save_path
+    device = get_device(args.gpu)
+
     for model in MODEL_CHOICES:
         args.model = model
         args.save_path = base_save_path
-        main(args)
+        main(args, device)

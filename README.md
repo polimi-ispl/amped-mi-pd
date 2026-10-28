@@ -19,9 +19,9 @@ Each backbone is trained on each dataset with a single FC head (30 checkpoints t
 
 ---
 
-## RQ1 — Corpus-Level Geometric Diagnostic
+## RQ1 — Corpus-Level
 
-### Approach: Fisher LDA Transfer Score
+### Approach: Fisher LDA 
 
 A Fisher LDA direction `w` is learned from source domain embeddings (the hyperplane separating real from fake). Target domain embeddings are projected onto `w` and another EER is computed from here, the **SS EER**.
 
@@ -46,7 +46,7 @@ This allows geometric reasoning about *why* a model fails on a target domain.
 
 ---
 
-## RQ2 — Sample-Level Opt-Out Strategy
+## RQ2 — Sample-Level 
 
 ### Approach: Mahalanobis Distance
 

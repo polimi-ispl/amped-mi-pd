@@ -297,25 +297,6 @@ def compute_mahalanobis_distance(emb_d, labels_d, target_emb, target_df):
 # ---------------------------------- LDA Analysis ---------------------------------- #
 
 def compute_direction_alignment(source_emb, source_df, target_emb, target_df, args, shrinkage=0.1):
-    """
-    Cosine similarity between each source domain's Fisher discriminant axis
-    (learned on its TRAIN split, same as compute_fisher_transfer_score) and
-    each target domain's OWN native Fisher axis (learned on its EVAL split --
-    the only labeled data available for eval-only domains like MLAAD /
-    In-the-Wild, so this is computed uniformly from the eval split for every
-    target domain, including those that also have a train split).
-
-    This disentangles two distinct reasons fisher_transfer(A->B) can be low:
-      - direction_alignment(A,B) LOW: "what spoofing looks like" is oriented
-        differently in A and B (different generators/artifacts) -- transfer
-        fails because the axis itself doesn't apply.
-      - direction_alignment(A,B) HIGH but fisher_transfer(A,B) still low:
-        the axis is right, but B has intrinsically more class overlap
-        (noise, quality) independent of which axis you use.
-
-    Returns a directed DataFrame (index=train_domain [source-only],
-    columns=test_domain [all domains]), same shape as fisher_transfer.
-    """
     for name, d in [("source_df", source_df), ("target_df", target_df)]:
         if "dataset" not in d.columns or "label" not in d.columns:
             raise ValueError(f"compute_direction_alignment requires explicit 'dataset' and 'label' columns in {name}.")
@@ -323,12 +304,26 @@ def compute_direction_alignment(source_emb, source_df, target_emb, target_df, ar
     train_domains = sorted(source_df["dataset"].unique())
     test_domains = sorted(target_df["dataset"].unique())
 
-    def _fisher_direction(emb, df, domain, shrinkage):
+    def _domain_stats(emb, df, domain):
+        mask = (df["dataset"] == domain).values
+        emb_d = emb[mask]
+        mean = emb_d.mean(axis=0)
+        std = emb_d.std(axis=0)
+        std[std < 1e-12] = 1.0  # guard against degenerate dims
+        return mean, std
+
+    def _fisher_direction(emb, df, domain, shrinkage, ref_mean, ref_std):
         mask = (df["dataset"] == domain).values
         emb_d = emb[mask]
         labels_d = df.loc[mask, "label"].values
         if (labels_d == 0).sum() == 0 or (labels_d == 1).sum() == 0:
             return None
+
+        # Standardize with the SOURCE domain's own statistics, matching the
+        # SS-EER(A, B) convention: both w_A and w_B live in the same
+        # A-standardized coordinate system, so their cosine is meaningful.
+        emb_d = (emb_d - ref_mean) / ref_std
+
         mu_real, mu_fake = _class_centroids(emb_d, labels_d)
         Sw = _pooled_within_class_scatter(emb_d, labels_d, shrinkage=shrinkage)
         try:
@@ -340,30 +335,23 @@ def compute_direction_alignment(source_emb, source_df, target_emb, target_df, ar
             return None
         return w / norm
 
-    source_directions = {}
-    for d in train_domains:
-        w = _fisher_direction(source_emb, source_df, d, shrinkage)
-        if w is None:
-            print(f"[WARN] could not compute source Fisher axis for '{d}' -- skipped in direction alignment.")
-        source_directions[d] = w
-
-    target_directions = {}
-    for d in test_domains:
-        w = _fisher_direction(target_emb, target_df, d, shrinkage)
-        if w is None:
-            print(f"[WARN] could not compute target Fisher axis for '{d}' -- skipped in direction alignment.")
-        target_directions[d] = w
-
     score_matrix = np.full((len(train_domains), len(test_domains)), np.nan)
+
     for i, a in enumerate(train_domains):
-        w_a = source_directions[a]
+        mean_a, std_a = _domain_stats(source_emb, source_df, a)
+
+        w_a = _fisher_direction(source_emb, source_df, a, shrinkage, mean_a, std_a)
         if w_a is None:
+            print(f"[WARN] could not compute source Fisher axis for '{a}' -- skipped in direction alignment.")
             continue
+
         for j, b in enumerate(test_domains):
-            w_b = target_directions[b]
+            # w_b recomputed per source anchor 'a', standardized with a's stats
+            w_b = _fisher_direction(target_emb, target_df, b, shrinkage, mean_a, std_a)
             if w_b is None:
+                print(f"[WARN] could not compute target Fisher axis for '{b}' relative to source '{a}' -- skipped.")
                 continue
-            score_matrix[i, j] = float(np.dot(w_a, w_b))
+            score_matrix[i, j] = float(np.abs(np.dot(w_a, w_b)))
 
     _save_heatmap(score_matrix, test_domains, args, "direction_alignment",
                   xlabel="Test domain (native eval-split axis)",
@@ -372,23 +360,13 @@ def compute_direction_alignment(source_emb, source_df, target_emb, target_df, ar
 
     return pd.DataFrame(score_matrix, index=train_domains, columns=test_domains)
 
+
 def compute_transfer_gap(transfer_score_df):
     """
     Post-hoc, embedding-free decomposition of a directional transfer-score
     matrix (e.g. output of compute_fisher_transfer_score / lda_transfer):
 
         transfer_gap(A, B) = score(A, A) - score(A, B)
-
-    score(A, A) is domain A's own best-case separability (its discriminant
-    axis applied to itself, no domain shift at all) -- an intrinsic ceiling
-    for that source domain. The gap tells you how much of the drop from A to
-    B is attributable to the cross-domain transfer itself, controlling for
-    how separable A already was on its own.
-
-    Only defined for train_domain values that also appear as a column (i.e.
-    were also evaluated as a test domain, which is normally the case since
-    training corpora are typically included in test_datasets). Other cells
-    are NaN.
 
     Args:
         transfer_score_df: DataFrame, index=train_domain, columns=test_domain

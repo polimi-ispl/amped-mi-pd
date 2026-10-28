@@ -108,12 +108,11 @@ def main(args):
                     "metric_value": div_val, "eer": eer_val,
                 })
 
-    out_df = pd.DataFrame(all_results)
-    out_path = Path(args.save_path) / "rq1_geometry_vs_generalization.csv"
-    out_df.to_csv(out_path, index=False)
-    print(f"\nSaved paired (divergence, EER) data -> {out_path}\n")
-
-    return out_df
+    # out_df = pd.DataFrame(all_results)
+    # out_path = Path(args.save_path) / "rq1_geometry_vs_generalization.csv"
+    # out_df.to_csv(out_path, index=False)
+    # print(f"\nSaved paired (divergence, EER) data -> {out_path}\n")
+    # return out_df
 
 
 if __name__ == "__main__":
@@ -122,7 +121,7 @@ if __name__ == "__main__":
     parser.add_argument("--models", type=str, nargs="+", default=MODEL_CHOICES)
     parser.add_argument("--metrics", type=str, nargs="+", default=["fisher_transfer"])
     parser.add_argument("--train_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "for"])
-    parser.add_argument("--test_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "for", "in_the_wild", "mlaad"])
+    parser.add_argument("--test_datasets", type=str, nargs="+", default=["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "for"])
     parser.add_argument("--n_perm", type=int, default=10000)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
