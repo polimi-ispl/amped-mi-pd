@@ -1,0 +1,49 @@
+# Copy to config/local.yaml and set the dataset roots.
+# Values here are the defaults of every script; CLI flags override them.
+# The settings below are the ones used in the paper.
+
+gpu: -1
+
+# Train (1): each source corpus is subsampled to this size before the 90:10 train/val split
+max_train_size: 50000
+
+# Eval (3): sources x targets
+train_datasets:
+  - asvspoof19
+  - asvspoof5
+  - spoofceleb
+  - diffssd
+  - for
+test_datasets:
+  - asvspoof19
+  - asvspoof5
+  - spoofceleb
+  - diffssd
+  - for
+  - in_the_wild
+  - mlaad
+
+# Analysis (2) / Eval (3): stratified subsample size
+subsample_n: 10000
+
+# Perturbations (2), applied to the target audio only
+perturbation: "none"
+perturbation_params:
+  bitrate: 8k     # mp3 / aac / opus
+  snr_db: 10      # white/colored noise
+  color: pink     # colored noise
+  order: 5        # bandpass / lowpass / highpass
+  lowcut: 300     # bandpass
+  highcut: 3400   # bandpass
+  cutoff: 3000    # lowpass / highpass
+
+# Data
+asv19_root: /path/to/asvspoof2019/LA
+asv5_root: /path/to/asvspoof5
+spoofceleb_root: /path/to/spoofceleb
+in_the_wild_root: /path/to/In-The-Wild
+mlaad_fake_root: /path/to/MLAADv8/fake
+mlaad_real_root: /path/to/M-AILABS_eng
+diffssd_root: /path/to/DiffSSD
+mod_diffssd_csv: False
+for_root: /path/to/fake_or_real/for-original-wav

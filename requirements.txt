@@ -4,10 +4,9 @@ transformers
 scikit-learn
 pandas
 numpy
-matplotlib
-seaborn
-umap-learn
 scipy
+matplotlib
+pyyaml
 tqdm
 GPUtil
 pydub

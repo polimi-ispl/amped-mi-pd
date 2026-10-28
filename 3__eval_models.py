@@ -1,3 +1,12 @@
+"""
+Data-driven probe: evaluates every trained linear probe (backbone x source corpus)
+on every target corpus.
+
+Writes, per backbone and source corpus:
+    {save_path}/eval/dd_eer_{model}_train-{source}.csv   (AUC and DD-EER per target)
+    {save_path}/eval/scores_{model}_train-{source}.csv   (per-utterance scores)
+"""
+
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -7,8 +16,8 @@ import pandas as pd
 from torch.utils.data import DataLoader
 from sklearn.metrics import roc_auc_score
 
-from src.args import get_eval_args, MODEL_CHOICES
-from src.utils import seed_everything, get_device, load_config, compute_eer
+from src.args import get_eval_args
+from src.utils import seed_everything, get_device, compute_eer
 from src.data_utils import stratified_subsample, load_and_combine, BuildDataset
 from src.model_utils import load_model, run_inference
 
@@ -20,18 +29,8 @@ def evaluate_on(df, name, model, processor, args, device):
                           num_workers=args.n_workers, prefetch_factor=args.prefetch)
 
     labels, scores = run_inference(loader, model, device)
-
     auc = roc_auc_score(labels, scores)
-
-    # OPT 1) EER
     eer, _ = compute_eer(labels, scores)
-
-    # # OPT 2) Transfer Score (keeping eer as variable name for simplicity)
-    # scores_real = scores[labels == 0]
-    # scores_fake = scores[labels == 1]
-    # mean_diff = scores_fake.mean() - scores_real.mean()
-    # pooled_var = scores_real.var() + scores_fake.var()
-    # eer = float(np.abs(mean_diff) / np.sqrt(pooled_var + 1e-12))
 
     print(f"{name:15s} | {len(labels):7d} | {auc:6.4f} | {eer * 100:6.2f}%")
 
@@ -45,32 +44,18 @@ def evaluate_on(df, name, model, processor, args, device):
     return {"dataset": name, "n": len(labels), "auc": auc, "eer": eer}, per_utt_df
 
 
-def main(args):
+def main(model_name, eval_data, args, device):
 
-    print(f"\nModel: {args.model}")
+    print(f"\nModel: {model_name}")
     print(f"Train datasets: {args.train_datasets}")
     print(f"Test datasets: {args.test_datasets}\n")
 
-    # LOAD EVAL DATA ONCE
-
-    eval_data = {}
-    for name in args.test_datasets:
-        df = load_and_combine([name], args)
-        if args.subsample_n is not None:
-            print(f"Subsampling {name} to {args.subsample_n} per dataset.\n")
-            df = stratified_subsample(
-                df,
-                args.subsample_n,
-                seed=42
-            ).reset_index(drop=True)
-        eval_data[name] = df
-
-    # LOAD MODEL + EVALUATE
+    out_dir = Path(args.save_path) / "eval"
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     for train_dataset in args.train_datasets:
-        # MODEL
-        args.checkpoint_path = f"checkpoints/{args.model}_{train_dataset}/best_val_loss_v1.pth"
-        model, processor, _, _ = load_model(args.model, checkpoint_path=args.checkpoint_path)
+        checkpoint_path = Path(args.checkpoint_dir) / f"{model_name}_{train_dataset}" / "best_val_loss_v1.pth"
+        model, processor, _, _ = load_model(model_name, checkpoint_path=checkpoint_path)
         model = model.to(device)
 
         print(f"\n{'Dataset':15s} | {'N':>7s} | {'AUC':>6s} | {'EER':>7s}")
@@ -79,41 +64,37 @@ def main(args):
         results = []
         per_utt_dfs = []
         for name in args.test_datasets:
-            df = eval_data[name]
-            agg_dict, per_utt_df = evaluate_on(df, name, model, processor, args, device)
+            agg_dict, per_utt_df = evaluate_on(eval_data[name], name, model, processor, args, device)
             results.append(agg_dict)
             per_utt_dfs.append(per_utt_df)
 
-        out_dir = Path(args.save_path) / "eval"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"full_eval_{args.model}_train-{train_dataset}_LP_{len(args.test_datasets)}.csv"
-
         results_df = pd.DataFrame(results)
         results_df.insert(0, "train_dataset", train_dataset)
-        results_df.insert(0, "model", args.model)
+        results_df.insert(0, "model", model_name)
+        out_path = out_dir / f"dd_eer_{model_name}_train-{train_dataset}.csv"
         results_df.to_csv(out_path, index=False)
         print(f"Saved results -> {out_path} \n")
 
         per_utt_all = pd.concat(per_utt_dfs, ignore_index=True)
         per_utt_all.insert(0, "train_dataset", train_dataset)
-        per_utt_all.insert(0, "model", args.model)
-
-        per_utt_path = out_dir / f"eval_scores_{args.model}_train-{train_dataset}_LP_{len(args.test_datasets)}.csv"
+        per_utt_all.insert(0, "model", model_name)
+        per_utt_path = out_dir / f"scores_{model_name}_train-{train_dataset}.csv"
         per_utt_all.to_csv(per_utt_path, index=False)
         print(f"Saved per-utterance scores -> {per_utt_path} \n")
 
 
-
 if __name__ == "__main__":
     args = get_eval_args()
-    cfg = load_config("config/local.yaml")
-
-    for k, v in cfg.items():
-        setattr(args, k, v)
-
     seed_everything(args.seed)
     device = get_device(args.gpu)
 
-    for model in MODEL_CHOICES:
-        args.model = model
-        main(args)
+    # Load eval data once, shared by all backbones
+    eval_data = {}
+    for name in args.test_datasets:
+        df = load_and_combine([name], args)
+        if args.subsample_n is not None:
+            df = stratified_subsample(df, args.subsample_n, seed=42).reset_index(drop=True)
+        eval_data[name] = df
+
+    for model_name in args.models:
+        main(model_name, eval_data, args, device)

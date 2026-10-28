@@ -1,16 +1,11 @@
-
-# Ignore files
+# Local config (dataset paths), see config/example.yaml
 config/local.yaml
-notebooks/rq1_part_2_old.ipynb
-notebooks/rq2.ipynb
 
-# Ignore folders
+# Checkpoints and raw outputs (exported results live in results/)
 checkpoints/
+outputs/
 outputs_new/
-
-outputs/*
-!outputs/eval/
-!outputs/eval/**
+notebooks/
 
 ##############################################################
 
