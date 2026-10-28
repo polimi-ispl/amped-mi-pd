@@ -7,8 +7,6 @@ any flag passed on the command line takes precedence over the config.
 import argparse
 import os
 
-import yaml
-
 from src.utils import load_config
 
 
@@ -23,7 +21,7 @@ TRAIN_DATASET_CHOICES = ["asvspoof19", "asvspoof5", "spoofceleb", "diffssd", "fo
 # All corpora (target domains)
 DATASET_CHOICES = TRAIN_DATASET_CHOICES + ["in_the_wild", "mlaad"]
 
-PERTURBATION_CHOICES = ["none", "mp3", "aac", "opus", "white_noise", "colored_noise",
+PERTURBATION_CHOICES = ["none", "mp3", "aac", "opus", "white-noise", "colored-noise",
                         "bandpass", "lowpass", "highpass"]
 
 
@@ -124,21 +122,17 @@ def get_analysis_args():
 
     parser.add_argument("--perturbation", type=str, default="none", choices=PERTURBATION_CHOICES,
                         help="Perturbation applied to the target audio before extracting embeddings.")
-    parser.add_argument("--perturbation_params", type=str, default="{}",
-                        help="Perturbation parameters. In the YAML config, provide this as a native mapping "
-                             "under 'perturbation_params:' "
-                             "(e.g. mp3/aac/opus -> 'bitrate: 32k' / "
-                             "white_noise -> 'snr_db: 10' / "
-                             "colored_noise -> 'color: pink', 'snr_db: 10' / "
-                             "bandpass -> 'lowcut: 300', 'highcut: 3400', 'order: 5' / "
-                             "lowpass, highpass -> 'cutoff: 3000', 'order: 5').")
+    parser.add_argument("--perturbation_params", type=str, nargs="+", default=[],
+                        help="Perturbation parameters as key=value pairs, e.g. "
+                             "mp3/aac/opus -> bitrate=32k / "
+                             "white-noise -> snr-db=10 / "
+                             "colored-noise -> color=pink snr-db=10 / "
+                             "bandpass -> lowcut=300 highcut=3400 order=5 / "
+                             "lowpass, highpass -> cutoff=3000 order=5")
     parser.add_argument("--perturbation_datasets", nargs="+", default=None,
                         help="Datasets on which to apply the perturbation (default: all targets)")
 
-    args = _parse(parser)
-    if isinstance(args.perturbation_params, str):  # passed on the CLI, e.g. '{snr_db: 10}'
-        args.perturbation_params = yaml.safe_load(args.perturbation_params)
-    return args
+    return _parse(parser)
 
 
 def get_eval_args():

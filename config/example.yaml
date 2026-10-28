@@ -27,15 +27,13 @@ test_datasets:
 subsample_n: 10000
 
 # Perturbations (2), applied to the target audio only
-perturbation: "none"
-perturbation_params:
-  bitrate: 8k     # mp3 / aac / opus
-  snr_db: 10      # white/colored noise
-  color: pink     # colored noise
-  order: 5        # bandpass / lowpass / highpass
-  lowcut: 300     # bandpass
-  highcut: 3400   # bandpass
-  cutoff: 3000    # lowpass / highpass
+perturbation: "none"   # mp3 | aac | opus | white-noise | colored-noise | bandpass | lowpass | highpass
+perturbation_params: []
+# key=value pairs, e.g.:
+#   mp3 / aac / opus:  ["bitrate=32k"]
+#   white-noise:       ["snr-db=10"]
+#   colored-noise:     ["color=pink", "snr-db=10"]
+#   bandpass:          ["lowcut=300", "highcut=3400", "order=5"]
 
 # Data
 asv19_root: /path/to/asvspoof2019/LA

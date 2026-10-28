@@ -221,6 +221,8 @@ Machine-readable versions:
 
 *Coming soon:* regime retention and regime transition matrices under lossy compression (MP3, AAC, Opus), additive noise (white, pink, brown) and bandpass filtering (Figs. 3–4 of the paper).
 
+The raw per-backbone SS-EER, direction alignment and transfer gap matrices for every perturbation condition are in [`outputs_perturbations/`](outputs_perturbations/).
+
 ---
 
 ## Reproducing the results
@@ -246,7 +248,7 @@ cp config/example.yaml config/local.yaml   # then set the dataset roots
 
 Scripts 2 and 3 loop over all backbones (restrict with `--models`). Script 5 only needs the exported `results/`, so the figures can be reproduced without datasets or checkpoints.
 
-Perturbed targets are obtained with script 2, e.g. `python 2__analyze_space.py --perturbation white_noise --perturbation_params "{snr_db: 5}"`, which writes `outputs/{model}/*_white_noise_snr_db-5.csv` (the source corpora are always kept clean).
+Perturbed targets are obtained with script 2, e.g. `python 2__analyze_space.py --perturbation white-noise --perturbation_params snr-db=5`, which writes `outputs/{model}/*_white-noise_snr-db=5.csv` (the source corpora are always kept clean).
 
 ### Repository structure
 
@@ -258,6 +260,8 @@ Perturbed targets are obtained with script 2, e.g. `python 2__analyze_space.py -
 ├── 5__plot_figures.py          # paper figures
 ├── config/example.yaml
 ├── results/                    # full results of the paper
+├── outputs_perturbations/      # raw results of the robustness analysis
+├── notebooks/                  # robustness analysis notebooks
 └── src/
     ├── analysis_utils.py       # SS-EER, direction alignment, transfer gap
     ├── data_utils.py           # corpus loaders, splits, dataset class

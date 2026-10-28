@@ -19,21 +19,14 @@ from src.utils import seed_everything, get_device
 from src.data_utils import load_and_combine, load_train_domain_df, stratified_subsample, BuildDataset
 from src.model_utils import load_model, extract_embeddings
 from src.analysis_utils import compute_ss_eer, compute_direction_alignment, compute_transfer_gap
-
-
-PERTURBATION_PARAM_KEYS = {
-    "mp3": ["bitrate"], "aac": ["bitrate"], "opus": ["bitrate"],
-    "white_noise": ["snr_db"], "colored_noise": ["color", "snr_db"],
-    "bandpass": ["lowcut", "highcut"], "lowpass": ["cutoff"], "highpass": ["cutoff"],
-}
+from src.perturbations import params_to_dict, params_to_str
 
 
 def perturbation_tag(args):
-    """'none', or e.g. 'white_noise_snr_db-10', so different perturbation strengths do not overwrite each other."""
+    """'none', or e.g. 'white-noise_snr-db=10', so different perturbation strengths do not overwrite each other."""
     if args.perturbation == "none":
         return "none"
-    params = args.perturbation_params or {}
-    return "_".join([args.perturbation] + [f"{k}-{params[k]}" for k in PERTURBATION_PARAM_KEYS[args.perturbation]])
+    return f"{args.perturbation}_{params_to_str(params_to_dict(args.perturbation_params))}"
 
 
 def main(model_name, args, device):
@@ -41,6 +34,12 @@ def main(model_name, args, device):
     print(f"Model: {model_name}")
     print(f"Test datasets: {args.test_datasets}")
     print(f"Perturbation: {args.perturbation}, params: {args.perturbation_params}\n")
+
+    out_dir = Path(args.save_path) / model_name
+    tag = perturbation_tag(args)
+    if (out_dir / f"ss_eer_{tag}.csv").exists():
+        print(f"[INFO] Found existing results for '{tag}' in {out_dir}. Skipping...")
+        return
 
     # MODEL
     model, processor, _, _ = load_model(model_name)
@@ -91,9 +90,7 @@ def main(model_name, args, device):
     align_df = compute_direction_alignment(source_emb_matrix, source_df, emb_matrix, test_df, shrinkage=0.1)
     gap_df = compute_transfer_gap(ss_eer_df)
 
-    out_dir = Path(args.save_path) / model_name
     out_dir.mkdir(parents=True, exist_ok=True)
-    tag = perturbation_tag(args)
     for name, matrix_df in [("ss_eer", ss_eer_df), ("direction_alignment", align_df), ("transfer_gap", gap_df)]:
         out_path = out_dir / f"{name}_{tag}.csv"
         matrix_df.to_csv(out_path)
