@@ -1,0 +1,7 @@
+backbone,n_pairs,spearman_rho,p_value,alignment_median,gap_median
+w2v-base,30,0.8705,0.0,0.1593,-22.3769
+w2v-large,30,0.6934,0.0,0.137,-22.1666
+xlsr,30,0.713,0.0,0.2428,-13.2625
+wavlm-base,30,0.9617,0.0,0.1324,-19.728
+wavlm-large,30,0.9341,0.0,0.1593,-17.4591
+hubert-base,30,0.9391,0.0,0.1847,-20.0762
