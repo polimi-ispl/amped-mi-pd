@@ -275,3 +275,7 @@ Perturbed targets are obtained with script 2, e.g. `python 2__analyze_space.py -
 ## Acknowledgements
 
 This work was carried out through partnership and collaboration with the São Paulo Research Foundation (FAPESP) Horus project, Grant #2023/12865-8.
+
+## AI disclosure
+
+An AI assistant (Claude, by Anthropic) was used only to lay out this README and to clean up the code (removing unused code and unifying file naming). The research idea, methodology, implementation, experiments and results are exclusively the authors' own.
