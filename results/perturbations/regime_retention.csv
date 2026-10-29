@@ -1,0 +1,127 @@
+backbone,family,perturbation,level,strength,retention
+w2v-base,MP3 compression,mp3_bitrate=64k,1,Weak,96.67
+w2v-base,MP3 compression,mp3_bitrate=32k,2,Medium,93.33
+w2v-base,MP3 compression,mp3_bitrate=16k,3,Strong,70.0
+w2v-base,AAC compression,aac_bitrate=64k,1,Weak,86.67
+w2v-base,AAC compression,aac_bitrate=32k,2,Medium,83.33
+w2v-base,AAC compression,aac_bitrate=16k,3,Strong,60.0
+w2v-base,Opus compression,opus_bitrate=64k,1,Weak,96.67
+w2v-base,Opus compression,opus_bitrate=32k,2,Medium,86.67
+w2v-base,Opus compression,opus_bitrate=16k,3,Strong,86.67
+w2v-base,Additive white noise,white-noise_snr-db=20,1,Weak,50.0
+w2v-base,Additive white noise,white-noise_snr-db=10,2,Medium,33.33
+w2v-base,Additive white noise,white-noise_snr-db=5,3,Strong,20.0
+w2v-base,Additive pink noise,colored-noise_color=pink&snr-db=20,1,Weak,43.33
+w2v-base,Additive pink noise,colored-noise_color=pink&snr-db=10,2,Medium,40.0
+w2v-base,Additive pink noise,colored-noise_color=pink&snr-db=5,3,Strong,30.0
+w2v-base,Additive brown noise,colored-noise_color=brown&snr-db=20,1,Weak,76.67
+w2v-base,Additive brown noise,colored-noise_color=brown&snr-db=10,2,Medium,70.0
+w2v-base,Additive brown noise,colored-noise_color=brown&snr-db=5,3,Strong,63.33
+w2v-base,Bandpass filtering,bandpass_lowcut=300&highcut=3400&order=5,1,Weak,70.0
+w2v-base,Bandpass filtering,bandpass_lowcut=500&highcut=3000&order=5,2,Medium,53.33
+w2v-base,Bandpass filtering,bandpass_lowcut=700&highcut=2800&order=5,3,Strong,36.67
+w2v-large,MP3 compression,mp3_bitrate=64k,1,Weak,80.0
+w2v-large,MP3 compression,mp3_bitrate=32k,2,Medium,83.33
+w2v-large,MP3 compression,mp3_bitrate=16k,3,Strong,56.67
+w2v-large,AAC compression,aac_bitrate=64k,1,Weak,80.0
+w2v-large,AAC compression,aac_bitrate=32k,2,Medium,73.33
+w2v-large,AAC compression,aac_bitrate=16k,3,Strong,80.0
+w2v-large,Opus compression,opus_bitrate=64k,1,Weak,90.0
+w2v-large,Opus compression,opus_bitrate=32k,2,Medium,80.0
+w2v-large,Opus compression,opus_bitrate=16k,3,Strong,76.67
+w2v-large,Additive white noise,white-noise_snr-db=20,1,Weak,40.0
+w2v-large,Additive white noise,white-noise_snr-db=10,2,Medium,26.67
+w2v-large,Additive white noise,white-noise_snr-db=5,3,Strong,13.33
+w2v-large,Additive pink noise,colored-noise_color=pink&snr-db=20,1,Weak,46.67
+w2v-large,Additive pink noise,colored-noise_color=pink&snr-db=10,2,Medium,36.67
+w2v-large,Additive pink noise,colored-noise_color=pink&snr-db=5,3,Strong,16.67
+w2v-large,Additive brown noise,colored-noise_color=brown&snr-db=20,1,Weak,66.67
+w2v-large,Additive brown noise,colored-noise_color=brown&snr-db=10,2,Medium,60.0
+w2v-large,Additive brown noise,colored-noise_color=brown&snr-db=5,3,Strong,56.67
+w2v-large,Bandpass filtering,bandpass_lowcut=300&highcut=3400&order=5,1,Weak,56.67
+w2v-large,Bandpass filtering,bandpass_lowcut=500&highcut=3000&order=5,2,Medium,56.67
+w2v-large,Bandpass filtering,bandpass_lowcut=700&highcut=2800&order=5,3,Strong,60.0
+xlsr,MP3 compression,mp3_bitrate=64k,1,Weak,80.0
+xlsr,MP3 compression,mp3_bitrate=32k,2,Medium,80.0
+xlsr,MP3 compression,mp3_bitrate=16k,3,Strong,83.33
+xlsr,AAC compression,aac_bitrate=64k,1,Weak,86.67
+xlsr,AAC compression,aac_bitrate=32k,2,Medium,80.0
+xlsr,AAC compression,aac_bitrate=16k,3,Strong,70.0
+xlsr,Opus compression,opus_bitrate=64k,1,Weak,90.0
+xlsr,Opus compression,opus_bitrate=32k,2,Medium,76.67
+xlsr,Opus compression,opus_bitrate=16k,3,Strong,76.67
+xlsr,Additive white noise,white-noise_snr-db=20,1,Weak,63.33
+xlsr,Additive white noise,white-noise_snr-db=10,2,Medium,56.67
+xlsr,Additive white noise,white-noise_snr-db=5,3,Strong,53.33
+xlsr,Additive pink noise,colored-noise_color=pink&snr-db=20,1,Weak,53.33
+xlsr,Additive pink noise,colored-noise_color=pink&snr-db=10,2,Medium,60.0
+xlsr,Additive pink noise,colored-noise_color=pink&snr-db=5,3,Strong,63.33
+xlsr,Additive brown noise,colored-noise_color=brown&snr-db=20,1,Weak,80.0
+xlsr,Additive brown noise,colored-noise_color=brown&snr-db=10,2,Medium,66.67
+xlsr,Additive brown noise,colored-noise_color=brown&snr-db=5,3,Strong,63.33
+xlsr,Bandpass filtering,bandpass_lowcut=300&highcut=3400&order=5,1,Weak,76.67
+xlsr,Bandpass filtering,bandpass_lowcut=500&highcut=3000&order=5,2,Medium,86.67
+xlsr,Bandpass filtering,bandpass_lowcut=700&highcut=2800&order=5,3,Strong,83.33
+wavlm-base,MP3 compression,mp3_bitrate=64k,1,Weak,100.0
+wavlm-base,MP3 compression,mp3_bitrate=32k,2,Medium,100.0
+wavlm-base,MP3 compression,mp3_bitrate=16k,3,Strong,83.33
+wavlm-base,AAC compression,aac_bitrate=64k,1,Weak,96.67
+wavlm-base,AAC compression,aac_bitrate=32k,2,Medium,90.0
+wavlm-base,AAC compression,aac_bitrate=16k,3,Strong,90.0
+wavlm-base,Opus compression,opus_bitrate=64k,1,Weak,96.67
+wavlm-base,Opus compression,opus_bitrate=32k,2,Medium,93.33
+wavlm-base,Opus compression,opus_bitrate=16k,3,Strong,90.0
+wavlm-base,Additive white noise,white-noise_snr-db=20,1,Weak,50.0
+wavlm-base,Additive white noise,white-noise_snr-db=10,2,Medium,40.0
+wavlm-base,Additive white noise,white-noise_snr-db=5,3,Strong,33.33
+wavlm-base,Additive pink noise,colored-noise_color=pink&snr-db=20,1,Weak,53.33
+wavlm-base,Additive pink noise,colored-noise_color=pink&snr-db=10,2,Medium,46.67
+wavlm-base,Additive pink noise,colored-noise_color=pink&snr-db=5,3,Strong,43.33
+wavlm-base,Additive brown noise,colored-noise_color=brown&snr-db=20,1,Weak,73.33
+wavlm-base,Additive brown noise,colored-noise_color=brown&snr-db=10,2,Medium,66.67
+wavlm-base,Additive brown noise,colored-noise_color=brown&snr-db=5,3,Strong,60.0
+wavlm-base,Bandpass filtering,bandpass_lowcut=300&highcut=3400&order=5,1,Weak,86.67
+wavlm-base,Bandpass filtering,bandpass_lowcut=500&highcut=3000&order=5,2,Medium,80.0
+wavlm-base,Bandpass filtering,bandpass_lowcut=700&highcut=2800&order=5,3,Strong,66.67
+wavlm-large,MP3 compression,mp3_bitrate=64k,1,Weak,83.33
+wavlm-large,MP3 compression,mp3_bitrate=32k,2,Medium,83.33
+wavlm-large,MP3 compression,mp3_bitrate=16k,3,Strong,80.0
+wavlm-large,AAC compression,aac_bitrate=64k,1,Weak,83.33
+wavlm-large,AAC compression,aac_bitrate=32k,2,Medium,90.0
+wavlm-large,AAC compression,aac_bitrate=16k,3,Strong,70.0
+wavlm-large,Opus compression,opus_bitrate=64k,1,Weak,90.0
+wavlm-large,Opus compression,opus_bitrate=32k,2,Medium,90.0
+wavlm-large,Opus compression,opus_bitrate=16k,3,Strong,80.0
+wavlm-large,Additive white noise,white-noise_snr-db=20,1,Weak,76.67
+wavlm-large,Additive white noise,white-noise_snr-db=10,2,Medium,60.0
+wavlm-large,Additive white noise,white-noise_snr-db=5,3,Strong,53.33
+wavlm-large,Additive pink noise,colored-noise_color=pink&snr-db=20,1,Weak,76.67
+wavlm-large,Additive pink noise,colored-noise_color=pink&snr-db=10,2,Medium,73.33
+wavlm-large,Additive pink noise,colored-noise_color=pink&snr-db=5,3,Strong,60.0
+wavlm-large,Additive brown noise,colored-noise_color=brown&snr-db=20,1,Weak,83.33
+wavlm-large,Additive brown noise,colored-noise_color=brown&snr-db=10,2,Medium,80.0
+wavlm-large,Additive brown noise,colored-noise_color=brown&snr-db=5,3,Strong,73.33
+wavlm-large,Bandpass filtering,bandpass_lowcut=300&highcut=3400&order=5,1,Weak,83.33
+wavlm-large,Bandpass filtering,bandpass_lowcut=500&highcut=3000&order=5,2,Medium,80.0
+wavlm-large,Bandpass filtering,bandpass_lowcut=700&highcut=2800&order=5,3,Strong,70.0
+hubert-base,MP3 compression,mp3_bitrate=64k,1,Weak,93.33
+hubert-base,MP3 compression,mp3_bitrate=32k,2,Medium,100.0
+hubert-base,MP3 compression,mp3_bitrate=16k,3,Strong,86.67
+hubert-base,AAC compression,aac_bitrate=64k,1,Weak,93.33
+hubert-base,AAC compression,aac_bitrate=32k,2,Medium,96.67
+hubert-base,AAC compression,aac_bitrate=16k,3,Strong,90.0
+hubert-base,Opus compression,opus_bitrate=64k,1,Weak,96.67
+hubert-base,Opus compression,opus_bitrate=32k,2,Medium,96.67
+hubert-base,Opus compression,opus_bitrate=16k,3,Strong,93.33
+hubert-base,Additive white noise,white-noise_snr-db=20,1,Weak,66.67
+hubert-base,Additive white noise,white-noise_snr-db=10,2,Medium,53.33
+hubert-base,Additive white noise,white-noise_snr-db=5,3,Strong,36.67
+hubert-base,Additive pink noise,colored-noise_color=pink&snr-db=20,1,Weak,63.33
+hubert-base,Additive pink noise,colored-noise_color=pink&snr-db=10,2,Medium,53.33
+hubert-base,Additive pink noise,colored-noise_color=pink&snr-db=5,3,Strong,46.67
+hubert-base,Additive brown noise,colored-noise_color=brown&snr-db=20,1,Weak,80.0
+hubert-base,Additive brown noise,colored-noise_color=brown&snr-db=10,2,Medium,73.33
+hubert-base,Additive brown noise,colored-noise_color=brown&snr-db=5,3,Strong,70.0
+hubert-base,Bandpass filtering,bandpass_lowcut=300&highcut=3400&order=5,1,Weak,70.0
+hubert-base,Bandpass filtering,bandpass_lowcut=500&highcut=3000&order=5,2,Medium,60.0
+hubert-base,Bandpass filtering,bandpass_lowcut=700&highcut=2800&order=5,3,Strong,66.67

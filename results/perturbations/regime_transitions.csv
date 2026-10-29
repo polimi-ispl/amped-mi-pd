@@ -1,0 +1,673 @@
+backbone,family,regime_clean,regime,count,fraction
+w2v-base,MP3 compression,clean_transfer,clean_transfer,25,0.9259
+w2v-base,MP3 compression,clean_transfer,coincidental_transfer,1,0.037
+w2v-base,MP3 compression,clean_transfer,intrinsic_overlap,1,0.037
+w2v-base,MP3 compression,clean_transfer,axis_mismatch,0,0.0
+w2v-base,MP3 compression,coincidental_transfer,clean_transfer,0,0.0
+w2v-base,MP3 compression,coincidental_transfer,coincidental_transfer,14,0.7778
+w2v-base,MP3 compression,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-base,MP3 compression,coincidental_transfer,axis_mismatch,4,0.2222
+w2v-base,MP3 compression,intrinsic_overlap,clean_transfer,2,0.1111
+w2v-base,MP3 compression,intrinsic_overlap,coincidental_transfer,0,0.0
+w2v-base,MP3 compression,intrinsic_overlap,intrinsic_overlap,12,0.6667
+w2v-base,MP3 compression,intrinsic_overlap,axis_mismatch,4,0.2222
+w2v-base,MP3 compression,axis_mismatch,clean_transfer,0,0.0
+w2v-base,MP3 compression,axis_mismatch,coincidental_transfer,0,0.0
+w2v-base,MP3 compression,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-base,MP3 compression,axis_mismatch,axis_mismatch,27,1.0
+w2v-large,MP3 compression,clean_transfer,clean_transfer,25,0.8333
+w2v-large,MP3 compression,clean_transfer,coincidental_transfer,4,0.1333
+w2v-large,MP3 compression,clean_transfer,intrinsic_overlap,1,0.0333
+w2v-large,MP3 compression,clean_transfer,axis_mismatch,0,0.0
+w2v-large,MP3 compression,coincidental_transfer,clean_transfer,2,0.1333
+w2v-large,MP3 compression,coincidental_transfer,coincidental_transfer,11,0.7333
+w2v-large,MP3 compression,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-large,MP3 compression,coincidental_transfer,axis_mismatch,2,0.1333
+w2v-large,MP3 compression,intrinsic_overlap,clean_transfer,1,0.0667
+w2v-large,MP3 compression,intrinsic_overlap,coincidental_transfer,1,0.0667
+w2v-large,MP3 compression,intrinsic_overlap,intrinsic_overlap,7,0.4667
+w2v-large,MP3 compression,intrinsic_overlap,axis_mismatch,6,0.4
+w2v-large,MP3 compression,axis_mismatch,clean_transfer,1,0.0333
+w2v-large,MP3 compression,axis_mismatch,coincidental_transfer,3,0.1
+w2v-large,MP3 compression,axis_mismatch,intrinsic_overlap,3,0.1
+w2v-large,MP3 compression,axis_mismatch,axis_mismatch,23,0.7667
+xlsr,MP3 compression,clean_transfer,clean_transfer,27,0.75
+xlsr,MP3 compression,clean_transfer,coincidental_transfer,2,0.0556
+xlsr,MP3 compression,clean_transfer,intrinsic_overlap,5,0.1389
+xlsr,MP3 compression,clean_transfer,axis_mismatch,2,0.0556
+xlsr,MP3 compression,coincidental_transfer,clean_transfer,0,0.0
+xlsr,MP3 compression,coincidental_transfer,coincidental_transfer,5,0.5556
+xlsr,MP3 compression,coincidental_transfer,intrinsic_overlap,0,0.0
+xlsr,MP3 compression,coincidental_transfer,axis_mismatch,4,0.4444
+xlsr,MP3 compression,intrinsic_overlap,clean_transfer,0,0.0
+xlsr,MP3 compression,intrinsic_overlap,coincidental_transfer,0,0.0
+xlsr,MP3 compression,intrinsic_overlap,intrinsic_overlap,6,0.6667
+xlsr,MP3 compression,intrinsic_overlap,axis_mismatch,3,0.3333
+xlsr,MP3 compression,axis_mismatch,clean_transfer,0,0.0
+xlsr,MP3 compression,axis_mismatch,coincidental_transfer,0,0.0
+xlsr,MP3 compression,axis_mismatch,intrinsic_overlap,1,0.0278
+xlsr,MP3 compression,axis_mismatch,axis_mismatch,35,0.9722
+wavlm-base,MP3 compression,clean_transfer,clean_transfer,40,0.9524
+wavlm-base,MP3 compression,clean_transfer,coincidental_transfer,2,0.0476
+wavlm-base,MP3 compression,clean_transfer,intrinsic_overlap,0,0.0
+wavlm-base,MP3 compression,clean_transfer,axis_mismatch,0,0.0
+wavlm-base,MP3 compression,coincidental_transfer,clean_transfer,0,0.0
+wavlm-base,MP3 compression,coincidental_transfer,coincidental_transfer,3,1.0
+wavlm-base,MP3 compression,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-base,MP3 compression,coincidental_transfer,axis_mismatch,0,0.0
+wavlm-base,MP3 compression,intrinsic_overlap,clean_transfer,1,0.3333
+wavlm-base,MP3 compression,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-base,MP3 compression,intrinsic_overlap,intrinsic_overlap,2,0.6667
+wavlm-base,MP3 compression,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-base,MP3 compression,axis_mismatch,clean_transfer,0,0.0
+wavlm-base,MP3 compression,axis_mismatch,coincidental_transfer,0,0.0
+wavlm-base,MP3 compression,axis_mismatch,intrinsic_overlap,2,0.0476
+wavlm-base,MP3 compression,axis_mismatch,axis_mismatch,40,0.9524
+wavlm-large,MP3 compression,clean_transfer,clean_transfer,25,0.6944
+wavlm-large,MP3 compression,clean_transfer,coincidental_transfer,6,0.1667
+wavlm-large,MP3 compression,clean_transfer,intrinsic_overlap,5,0.1389
+wavlm-large,MP3 compression,clean_transfer,axis_mismatch,0,0.0
+wavlm-large,MP3 compression,coincidental_transfer,clean_transfer,0,0.0
+wavlm-large,MP3 compression,coincidental_transfer,coincidental_transfer,7,0.7778
+wavlm-large,MP3 compression,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-large,MP3 compression,coincidental_transfer,axis_mismatch,2,0.2222
+wavlm-large,MP3 compression,intrinsic_overlap,clean_transfer,0,0.0
+wavlm-large,MP3 compression,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-large,MP3 compression,intrinsic_overlap,intrinsic_overlap,9,1.0
+wavlm-large,MP3 compression,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-large,MP3 compression,axis_mismatch,clean_transfer,0,0.0
+wavlm-large,MP3 compression,axis_mismatch,coincidental_transfer,1,0.0278
+wavlm-large,MP3 compression,axis_mismatch,intrinsic_overlap,2,0.0556
+wavlm-large,MP3 compression,axis_mismatch,axis_mismatch,33,0.9167
+hubert-base,MP3 compression,clean_transfer,clean_transfer,30,0.9091
+hubert-base,MP3 compression,clean_transfer,coincidental_transfer,1,0.0303
+hubert-base,MP3 compression,clean_transfer,intrinsic_overlap,2,0.0606
+hubert-base,MP3 compression,clean_transfer,axis_mismatch,0,0.0
+hubert-base,MP3 compression,coincidental_transfer,clean_transfer,0,0.0
+hubert-base,MP3 compression,coincidental_transfer,coincidental_transfer,12,1.0
+hubert-base,MP3 compression,coincidental_transfer,intrinsic_overlap,0,0.0
+hubert-base,MP3 compression,coincidental_transfer,axis_mismatch,0,0.0
+hubert-base,MP3 compression,intrinsic_overlap,clean_transfer,0,0.0
+hubert-base,MP3 compression,intrinsic_overlap,coincidental_transfer,0,0.0
+hubert-base,MP3 compression,intrinsic_overlap,intrinsic_overlap,11,0.9167
+hubert-base,MP3 compression,intrinsic_overlap,axis_mismatch,1,0.0833
+hubert-base,MP3 compression,axis_mismatch,clean_transfer,0,0.0
+hubert-base,MP3 compression,axis_mismatch,coincidental_transfer,2,0.0606
+hubert-base,MP3 compression,axis_mismatch,intrinsic_overlap,0,0.0
+hubert-base,MP3 compression,axis_mismatch,axis_mismatch,31,0.9394
+w2v-base,AAC compression,clean_transfer,clean_transfer,24,0.8889
+w2v-base,AAC compression,clean_transfer,coincidental_transfer,2,0.0741
+w2v-base,AAC compression,clean_transfer,intrinsic_overlap,1,0.037
+w2v-base,AAC compression,clean_transfer,axis_mismatch,0,0.0
+w2v-base,AAC compression,coincidental_transfer,clean_transfer,1,0.0556
+w2v-base,AAC compression,coincidental_transfer,coincidental_transfer,13,0.7222
+w2v-base,AAC compression,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-base,AAC compression,coincidental_transfer,axis_mismatch,4,0.2222
+w2v-base,AAC compression,intrinsic_overlap,clean_transfer,4,0.2222
+w2v-base,AAC compression,intrinsic_overlap,coincidental_transfer,0,0.0
+w2v-base,AAC compression,intrinsic_overlap,intrinsic_overlap,10,0.5556
+w2v-base,AAC compression,intrinsic_overlap,axis_mismatch,4,0.2222
+w2v-base,AAC compression,axis_mismatch,clean_transfer,0,0.0
+w2v-base,AAC compression,axis_mismatch,coincidental_transfer,4,0.1481
+w2v-base,AAC compression,axis_mismatch,intrinsic_overlap,1,0.037
+w2v-base,AAC compression,axis_mismatch,axis_mismatch,22,0.8148
+w2v-large,AAC compression,clean_transfer,clean_transfer,26,0.8667
+w2v-large,AAC compression,clean_transfer,coincidental_transfer,3,0.1
+w2v-large,AAC compression,clean_transfer,intrinsic_overlap,1,0.0333
+w2v-large,AAC compression,clean_transfer,axis_mismatch,0,0.0
+w2v-large,AAC compression,coincidental_transfer,clean_transfer,2,0.1333
+w2v-large,AAC compression,coincidental_transfer,coincidental_transfer,13,0.8667
+w2v-large,AAC compression,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-large,AAC compression,coincidental_transfer,axis_mismatch,0,0.0
+w2v-large,AAC compression,intrinsic_overlap,clean_transfer,3,0.2
+w2v-large,AAC compression,intrinsic_overlap,coincidental_transfer,2,0.1333
+w2v-large,AAC compression,intrinsic_overlap,intrinsic_overlap,6,0.4
+w2v-large,AAC compression,intrinsic_overlap,axis_mismatch,4,0.2667
+w2v-large,AAC compression,axis_mismatch,clean_transfer,0,0.0
+w2v-large,AAC compression,axis_mismatch,coincidental_transfer,4,0.1333
+w2v-large,AAC compression,axis_mismatch,intrinsic_overlap,1,0.0333
+w2v-large,AAC compression,axis_mismatch,axis_mismatch,25,0.8333
+xlsr,AAC compression,clean_transfer,clean_transfer,28,0.7778
+xlsr,AAC compression,clean_transfer,coincidental_transfer,0,0.0
+xlsr,AAC compression,clean_transfer,intrinsic_overlap,5,0.1389
+xlsr,AAC compression,clean_transfer,axis_mismatch,3,0.0833
+xlsr,AAC compression,coincidental_transfer,clean_transfer,0,0.0
+xlsr,AAC compression,coincidental_transfer,coincidental_transfer,4,0.4444
+xlsr,AAC compression,coincidental_transfer,intrinsic_overlap,1,0.1111
+xlsr,AAC compression,coincidental_transfer,axis_mismatch,4,0.4444
+xlsr,AAC compression,intrinsic_overlap,clean_transfer,3,0.3333
+xlsr,AAC compression,intrinsic_overlap,coincidental_transfer,0,0.0
+xlsr,AAC compression,intrinsic_overlap,intrinsic_overlap,4,0.4444
+xlsr,AAC compression,intrinsic_overlap,axis_mismatch,2,0.2222
+xlsr,AAC compression,axis_mismatch,clean_transfer,0,0.0
+xlsr,AAC compression,axis_mismatch,coincidental_transfer,1,0.0278
+xlsr,AAC compression,axis_mismatch,intrinsic_overlap,0,0.0
+xlsr,AAC compression,axis_mismatch,axis_mismatch,35,0.9722
+wavlm-base,AAC compression,clean_transfer,clean_transfer,41,0.9762
+wavlm-base,AAC compression,clean_transfer,coincidental_transfer,0,0.0
+wavlm-base,AAC compression,clean_transfer,intrinsic_overlap,0,0.0
+wavlm-base,AAC compression,clean_transfer,axis_mismatch,1,0.0238
+wavlm-base,AAC compression,coincidental_transfer,clean_transfer,0,0.0
+wavlm-base,AAC compression,coincidental_transfer,coincidental_transfer,3,1.0
+wavlm-base,AAC compression,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-base,AAC compression,coincidental_transfer,axis_mismatch,0,0.0
+wavlm-base,AAC compression,intrinsic_overlap,clean_transfer,3,1.0
+wavlm-base,AAC compression,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-base,AAC compression,intrinsic_overlap,intrinsic_overlap,0,0.0
+wavlm-base,AAC compression,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-base,AAC compression,axis_mismatch,clean_transfer,0,0.0
+wavlm-base,AAC compression,axis_mismatch,coincidental_transfer,2,0.0476
+wavlm-base,AAC compression,axis_mismatch,intrinsic_overlap,1,0.0238
+wavlm-base,AAC compression,axis_mismatch,axis_mismatch,39,0.9286
+wavlm-large,AAC compression,clean_transfer,clean_transfer,30,0.8333
+wavlm-large,AAC compression,clean_transfer,coincidental_transfer,2,0.0556
+wavlm-large,AAC compression,clean_transfer,intrinsic_overlap,4,0.1111
+wavlm-large,AAC compression,clean_transfer,axis_mismatch,0,0.0
+wavlm-large,AAC compression,coincidental_transfer,clean_transfer,1,0.1111
+wavlm-large,AAC compression,coincidental_transfer,coincidental_transfer,4,0.4444
+wavlm-large,AAC compression,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-large,AAC compression,coincidental_transfer,axis_mismatch,4,0.4444
+wavlm-large,AAC compression,intrinsic_overlap,clean_transfer,1,0.1111
+wavlm-large,AAC compression,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-large,AAC compression,intrinsic_overlap,intrinsic_overlap,8,0.8889
+wavlm-large,AAC compression,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-large,AAC compression,axis_mismatch,clean_transfer,0,0.0
+wavlm-large,AAC compression,axis_mismatch,coincidental_transfer,1,0.0278
+wavlm-large,AAC compression,axis_mismatch,intrinsic_overlap,4,0.1111
+wavlm-large,AAC compression,axis_mismatch,axis_mismatch,31,0.8611
+hubert-base,AAC compression,clean_transfer,clean_transfer,32,0.9697
+hubert-base,AAC compression,clean_transfer,coincidental_transfer,0,0.0
+hubert-base,AAC compression,clean_transfer,intrinsic_overlap,1,0.0303
+hubert-base,AAC compression,clean_transfer,axis_mismatch,0,0.0
+hubert-base,AAC compression,coincidental_transfer,clean_transfer,0,0.0
+hubert-base,AAC compression,coincidental_transfer,coincidental_transfer,11,0.9167
+hubert-base,AAC compression,coincidental_transfer,intrinsic_overlap,0,0.0
+hubert-base,AAC compression,coincidental_transfer,axis_mismatch,1,0.0833
+hubert-base,AAC compression,intrinsic_overlap,clean_transfer,0,0.0
+hubert-base,AAC compression,intrinsic_overlap,coincidental_transfer,0,0.0
+hubert-base,AAC compression,intrinsic_overlap,intrinsic_overlap,9,0.75
+hubert-base,AAC compression,intrinsic_overlap,axis_mismatch,3,0.25
+hubert-base,AAC compression,axis_mismatch,clean_transfer,0,0.0
+hubert-base,AAC compression,axis_mismatch,coincidental_transfer,1,0.0303
+hubert-base,AAC compression,axis_mismatch,intrinsic_overlap,0,0.0
+hubert-base,AAC compression,axis_mismatch,axis_mismatch,32,0.9697
+w2v-base,Opus compression,clean_transfer,clean_transfer,25,0.9259
+w2v-base,Opus compression,clean_transfer,coincidental_transfer,2,0.0741
+w2v-base,Opus compression,clean_transfer,intrinsic_overlap,0,0.0
+w2v-base,Opus compression,clean_transfer,axis_mismatch,0,0.0
+w2v-base,Opus compression,coincidental_transfer,clean_transfer,0,0.0
+w2v-base,Opus compression,coincidental_transfer,coincidental_transfer,14,0.7778
+w2v-base,Opus compression,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-base,Opus compression,coincidental_transfer,axis_mismatch,4,0.2222
+w2v-base,Opus compression,intrinsic_overlap,clean_transfer,3,0.1667
+w2v-base,Opus compression,intrinsic_overlap,coincidental_transfer,0,0.0
+w2v-base,Opus compression,intrinsic_overlap,intrinsic_overlap,15,0.8333
+w2v-base,Opus compression,intrinsic_overlap,axis_mismatch,0,0.0
+w2v-base,Opus compression,axis_mismatch,clean_transfer,0,0.0
+w2v-base,Opus compression,axis_mismatch,coincidental_transfer,0,0.0
+w2v-base,Opus compression,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-base,Opus compression,axis_mismatch,axis_mismatch,27,1.0
+w2v-large,Opus compression,clean_transfer,clean_transfer,28,0.9333
+w2v-large,Opus compression,clean_transfer,coincidental_transfer,2,0.0667
+w2v-large,Opus compression,clean_transfer,intrinsic_overlap,0,0.0
+w2v-large,Opus compression,clean_transfer,axis_mismatch,0,0.0
+w2v-large,Opus compression,coincidental_transfer,clean_transfer,3,0.2
+w2v-large,Opus compression,coincidental_transfer,coincidental_transfer,10,0.6667
+w2v-large,Opus compression,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-large,Opus compression,coincidental_transfer,axis_mismatch,2,0.1333
+w2v-large,Opus compression,intrinsic_overlap,clean_transfer,0,0.0
+w2v-large,Opus compression,intrinsic_overlap,coincidental_transfer,0,0.0
+w2v-large,Opus compression,intrinsic_overlap,intrinsic_overlap,12,0.8
+w2v-large,Opus compression,intrinsic_overlap,axis_mismatch,3,0.2
+w2v-large,Opus compression,axis_mismatch,clean_transfer,0,0.0
+w2v-large,Opus compression,axis_mismatch,coincidental_transfer,3,0.1
+w2v-large,Opus compression,axis_mismatch,intrinsic_overlap,3,0.1
+w2v-large,Opus compression,axis_mismatch,axis_mismatch,24,0.8
+xlsr,Opus compression,clean_transfer,clean_transfer,30,0.8333
+xlsr,Opus compression,clean_transfer,coincidental_transfer,3,0.0833
+xlsr,Opus compression,clean_transfer,intrinsic_overlap,3,0.0833
+xlsr,Opus compression,clean_transfer,axis_mismatch,0,0.0
+xlsr,Opus compression,coincidental_transfer,clean_transfer,0,0.0
+xlsr,Opus compression,coincidental_transfer,coincidental_transfer,3,0.3333
+xlsr,Opus compression,coincidental_transfer,intrinsic_overlap,1,0.1111
+xlsr,Opus compression,coincidental_transfer,axis_mismatch,5,0.5556
+xlsr,Opus compression,intrinsic_overlap,clean_transfer,0,0.0
+xlsr,Opus compression,intrinsic_overlap,coincidental_transfer,0,0.0
+xlsr,Opus compression,intrinsic_overlap,intrinsic_overlap,7,0.7778
+xlsr,Opus compression,intrinsic_overlap,axis_mismatch,2,0.2222
+xlsr,Opus compression,axis_mismatch,clean_transfer,0,0.0
+xlsr,Opus compression,axis_mismatch,coincidental_transfer,0,0.0
+xlsr,Opus compression,axis_mismatch,intrinsic_overlap,3,0.0833
+xlsr,Opus compression,axis_mismatch,axis_mismatch,33,0.9167
+wavlm-base,Opus compression,clean_transfer,clean_transfer,41,0.9762
+wavlm-base,Opus compression,clean_transfer,coincidental_transfer,0,0.0
+wavlm-base,Opus compression,clean_transfer,intrinsic_overlap,1,0.0238
+wavlm-base,Opus compression,clean_transfer,axis_mismatch,0,0.0
+wavlm-base,Opus compression,coincidental_transfer,clean_transfer,0,0.0
+wavlm-base,Opus compression,coincidental_transfer,coincidental_transfer,3,1.0
+wavlm-base,Opus compression,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-base,Opus compression,coincidental_transfer,axis_mismatch,0,0.0
+wavlm-base,Opus compression,intrinsic_overlap,clean_transfer,2,0.6667
+wavlm-base,Opus compression,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-base,Opus compression,intrinsic_overlap,intrinsic_overlap,1,0.3333
+wavlm-base,Opus compression,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-base,Opus compression,axis_mismatch,clean_transfer,0,0.0
+wavlm-base,Opus compression,axis_mismatch,coincidental_transfer,1,0.0238
+wavlm-base,Opus compression,axis_mismatch,intrinsic_overlap,2,0.0476
+wavlm-base,Opus compression,axis_mismatch,axis_mismatch,39,0.9286
+wavlm-large,Opus compression,clean_transfer,clean_transfer,32,0.8889
+wavlm-large,Opus compression,clean_transfer,coincidental_transfer,1,0.0278
+wavlm-large,Opus compression,clean_transfer,intrinsic_overlap,3,0.0833
+wavlm-large,Opus compression,clean_transfer,axis_mismatch,0,0.0
+wavlm-large,Opus compression,coincidental_transfer,clean_transfer,0,0.0
+wavlm-large,Opus compression,coincidental_transfer,coincidental_transfer,4,0.4444
+wavlm-large,Opus compression,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-large,Opus compression,coincidental_transfer,axis_mismatch,5,0.5556
+wavlm-large,Opus compression,intrinsic_overlap,clean_transfer,1,0.1111
+wavlm-large,Opus compression,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-large,Opus compression,intrinsic_overlap,intrinsic_overlap,8,0.8889
+wavlm-large,Opus compression,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-large,Opus compression,axis_mismatch,clean_transfer,0,0.0
+wavlm-large,Opus compression,axis_mismatch,coincidental_transfer,1,0.0278
+wavlm-large,Opus compression,axis_mismatch,intrinsic_overlap,1,0.0278
+wavlm-large,Opus compression,axis_mismatch,axis_mismatch,34,0.9444
+hubert-base,Opus compression,clean_transfer,clean_transfer,32,0.9697
+hubert-base,Opus compression,clean_transfer,coincidental_transfer,0,0.0
+hubert-base,Opus compression,clean_transfer,intrinsic_overlap,1,0.0303
+hubert-base,Opus compression,clean_transfer,axis_mismatch,0,0.0
+hubert-base,Opus compression,coincidental_transfer,clean_transfer,0,0.0
+hubert-base,Opus compression,coincidental_transfer,coincidental_transfer,12,1.0
+hubert-base,Opus compression,coincidental_transfer,intrinsic_overlap,0,0.0
+hubert-base,Opus compression,coincidental_transfer,axis_mismatch,0,0.0
+hubert-base,Opus compression,intrinsic_overlap,clean_transfer,0,0.0
+hubert-base,Opus compression,intrinsic_overlap,coincidental_transfer,0,0.0
+hubert-base,Opus compression,intrinsic_overlap,intrinsic_overlap,10,0.8333
+hubert-base,Opus compression,intrinsic_overlap,axis_mismatch,2,0.1667
+hubert-base,Opus compression,axis_mismatch,clean_transfer,0,0.0
+hubert-base,Opus compression,axis_mismatch,coincidental_transfer,1,0.0303
+hubert-base,Opus compression,axis_mismatch,intrinsic_overlap,0,0.0
+hubert-base,Opus compression,axis_mismatch,axis_mismatch,32,0.9697
+w2v-base,Additive white noise,clean_transfer,clean_transfer,13,0.4815
+w2v-base,Additive white noise,clean_transfer,coincidental_transfer,14,0.5185
+w2v-base,Additive white noise,clean_transfer,intrinsic_overlap,0,0.0
+w2v-base,Additive white noise,clean_transfer,axis_mismatch,0,0.0
+w2v-base,Additive white noise,coincidental_transfer,clean_transfer,4,0.2222
+w2v-base,Additive white noise,coincidental_transfer,coincidental_transfer,11,0.6111
+w2v-base,Additive white noise,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-base,Additive white noise,coincidental_transfer,axis_mismatch,3,0.1667
+w2v-base,Additive white noise,intrinsic_overlap,clean_transfer,2,0.1111
+w2v-base,Additive white noise,intrinsic_overlap,coincidental_transfer,12,0.6667
+w2v-base,Additive white noise,intrinsic_overlap,intrinsic_overlap,2,0.1111
+w2v-base,Additive white noise,intrinsic_overlap,axis_mismatch,2,0.1111
+w2v-base,Additive white noise,axis_mismatch,clean_transfer,0,0.0
+w2v-base,Additive white noise,axis_mismatch,coincidental_transfer,22,0.8148
+w2v-base,Additive white noise,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-base,Additive white noise,axis_mismatch,axis_mismatch,5,0.1852
+w2v-large,Additive white noise,clean_transfer,clean_transfer,7,0.2333
+w2v-large,Additive white noise,clean_transfer,coincidental_transfer,22,0.7333
+w2v-large,Additive white noise,clean_transfer,intrinsic_overlap,0,0.0
+w2v-large,Additive white noise,clean_transfer,axis_mismatch,1,0.0333
+w2v-large,Additive white noise,coincidental_transfer,clean_transfer,0,0.0
+w2v-large,Additive white noise,coincidental_transfer,coincidental_transfer,13,0.8667
+w2v-large,Additive white noise,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-large,Additive white noise,coincidental_transfer,axis_mismatch,2,0.1333
+w2v-large,Additive white noise,intrinsic_overlap,clean_transfer,1,0.0667
+w2v-large,Additive white noise,intrinsic_overlap,coincidental_transfer,13,0.8667
+w2v-large,Additive white noise,intrinsic_overlap,intrinsic_overlap,0,0.0
+w2v-large,Additive white noise,intrinsic_overlap,axis_mismatch,1,0.0667
+w2v-large,Additive white noise,axis_mismatch,clean_transfer,1,0.0333
+w2v-large,Additive white noise,axis_mismatch,coincidental_transfer,25,0.8333
+w2v-large,Additive white noise,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-large,Additive white noise,axis_mismatch,axis_mismatch,4,0.1333
+xlsr,Additive white noise,clean_transfer,clean_transfer,20,0.5556
+xlsr,Additive white noise,clean_transfer,coincidental_transfer,14,0.3889
+xlsr,Additive white noise,clean_transfer,intrinsic_overlap,1,0.0278
+xlsr,Additive white noise,clean_transfer,axis_mismatch,1,0.0278
+xlsr,Additive white noise,coincidental_transfer,clean_transfer,1,0.1111
+xlsr,Additive white noise,coincidental_transfer,coincidental_transfer,5,0.5556
+xlsr,Additive white noise,coincidental_transfer,intrinsic_overlap,0,0.0
+xlsr,Additive white noise,coincidental_transfer,axis_mismatch,3,0.3333
+xlsr,Additive white noise,intrinsic_overlap,clean_transfer,3,0.3333
+xlsr,Additive white noise,intrinsic_overlap,coincidental_transfer,0,0.0
+xlsr,Additive white noise,intrinsic_overlap,intrinsic_overlap,0,0.0
+xlsr,Additive white noise,intrinsic_overlap,axis_mismatch,6,0.6667
+xlsr,Additive white noise,axis_mismatch,clean_transfer,0,0.0
+xlsr,Additive white noise,axis_mismatch,coincidental_transfer,9,0.25
+xlsr,Additive white noise,axis_mismatch,intrinsic_overlap,0,0.0
+xlsr,Additive white noise,axis_mismatch,axis_mismatch,27,0.75
+wavlm-base,Additive white noise,clean_transfer,clean_transfer,23,0.5476
+wavlm-base,Additive white noise,clean_transfer,coincidental_transfer,8,0.1905
+wavlm-base,Additive white noise,clean_transfer,intrinsic_overlap,2,0.0476
+wavlm-base,Additive white noise,clean_transfer,axis_mismatch,9,0.2143
+wavlm-base,Additive white noise,coincidental_transfer,clean_transfer,3,1.0
+wavlm-base,Additive white noise,coincidental_transfer,coincidental_transfer,0,0.0
+wavlm-base,Additive white noise,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-base,Additive white noise,coincidental_transfer,axis_mismatch,0,0.0
+wavlm-base,Additive white noise,intrinsic_overlap,clean_transfer,3,1.0
+wavlm-base,Additive white noise,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-base,Additive white noise,intrinsic_overlap,intrinsic_overlap,0,0.0
+wavlm-base,Additive white noise,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-base,Additive white noise,axis_mismatch,clean_transfer,0,0.0
+wavlm-base,Additive white noise,axis_mismatch,coincidental_transfer,26,0.619
+wavlm-base,Additive white noise,axis_mismatch,intrinsic_overlap,2,0.0476
+wavlm-base,Additive white noise,axis_mismatch,axis_mismatch,14,0.3333
+wavlm-large,Additive white noise,clean_transfer,clean_transfer,24,0.6667
+wavlm-large,Additive white noise,clean_transfer,coincidental_transfer,8,0.2222
+wavlm-large,Additive white noise,clean_transfer,intrinsic_overlap,4,0.1111
+wavlm-large,Additive white noise,clean_transfer,axis_mismatch,0,0.0
+wavlm-large,Additive white noise,coincidental_transfer,clean_transfer,0,0.0
+wavlm-large,Additive white noise,coincidental_transfer,coincidental_transfer,7,0.7778
+wavlm-large,Additive white noise,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-large,Additive white noise,coincidental_transfer,axis_mismatch,2,0.2222
+wavlm-large,Additive white noise,intrinsic_overlap,clean_transfer,3,0.3333
+wavlm-large,Additive white noise,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-large,Additive white noise,intrinsic_overlap,intrinsic_overlap,5,0.5556
+wavlm-large,Additive white noise,intrinsic_overlap,axis_mismatch,1,0.1111
+wavlm-large,Additive white noise,axis_mismatch,clean_transfer,0,0.0
+wavlm-large,Additive white noise,axis_mismatch,coincidental_transfer,11,0.3056
+wavlm-large,Additive white noise,axis_mismatch,intrinsic_overlap,4,0.1111
+wavlm-large,Additive white noise,axis_mismatch,axis_mismatch,21,0.5833
+hubert-base,Additive white noise,clean_transfer,clean_transfer,24,0.7273
+hubert-base,Additive white noise,clean_transfer,coincidental_transfer,6,0.1818
+hubert-base,Additive white noise,clean_transfer,intrinsic_overlap,3,0.0909
+hubert-base,Additive white noise,clean_transfer,axis_mismatch,0,0.0
+hubert-base,Additive white noise,coincidental_transfer,clean_transfer,1,0.0833
+hubert-base,Additive white noise,coincidental_transfer,coincidental_transfer,10,0.8333
+hubert-base,Additive white noise,coincidental_transfer,intrinsic_overlap,0,0.0
+hubert-base,Additive white noise,coincidental_transfer,axis_mismatch,1,0.0833
+hubert-base,Additive white noise,intrinsic_overlap,clean_transfer,3,0.25
+hubert-base,Additive white noise,intrinsic_overlap,coincidental_transfer,2,0.1667
+hubert-base,Additive white noise,intrinsic_overlap,intrinsic_overlap,3,0.25
+hubert-base,Additive white noise,intrinsic_overlap,axis_mismatch,4,0.3333
+hubert-base,Additive white noise,axis_mismatch,clean_transfer,0,0.0
+hubert-base,Additive white noise,axis_mismatch,coincidental_transfer,23,0.697
+hubert-base,Additive white noise,axis_mismatch,intrinsic_overlap,0,0.0
+hubert-base,Additive white noise,axis_mismatch,axis_mismatch,10,0.303
+w2v-base,Additive pink noise,clean_transfer,clean_transfer,16,0.5926
+w2v-base,Additive pink noise,clean_transfer,coincidental_transfer,11,0.4074
+w2v-base,Additive pink noise,clean_transfer,intrinsic_overlap,0,0.0
+w2v-base,Additive pink noise,clean_transfer,axis_mismatch,0,0.0
+w2v-base,Additive pink noise,coincidental_transfer,clean_transfer,3,0.1667
+w2v-base,Additive pink noise,coincidental_transfer,coincidental_transfer,14,0.7778
+w2v-base,Additive pink noise,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-base,Additive pink noise,coincidental_transfer,axis_mismatch,1,0.0556
+w2v-base,Additive pink noise,intrinsic_overlap,clean_transfer,4,0.2222
+w2v-base,Additive pink noise,intrinsic_overlap,coincidental_transfer,13,0.7222
+w2v-base,Additive pink noise,intrinsic_overlap,intrinsic_overlap,1,0.0556
+w2v-base,Additive pink noise,intrinsic_overlap,axis_mismatch,0,0.0
+w2v-base,Additive pink noise,axis_mismatch,clean_transfer,0,0.0
+w2v-base,Additive pink noise,axis_mismatch,coincidental_transfer,24,0.8889
+w2v-base,Additive pink noise,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-base,Additive pink noise,axis_mismatch,axis_mismatch,3,0.1111
+w2v-large,Additive pink noise,clean_transfer,clean_transfer,10,0.3333
+w2v-large,Additive pink noise,clean_transfer,coincidental_transfer,18,0.6
+w2v-large,Additive pink noise,clean_transfer,intrinsic_overlap,0,0.0
+w2v-large,Additive pink noise,clean_transfer,axis_mismatch,2,0.0667
+w2v-large,Additive pink noise,coincidental_transfer,clean_transfer,0,0.0
+w2v-large,Additive pink noise,coincidental_transfer,coincidental_transfer,15,1.0
+w2v-large,Additive pink noise,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-large,Additive pink noise,coincidental_transfer,axis_mismatch,0,0.0
+w2v-large,Additive pink noise,intrinsic_overlap,clean_transfer,2,0.1333
+w2v-large,Additive pink noise,intrinsic_overlap,coincidental_transfer,10,0.6667
+w2v-large,Additive pink noise,intrinsic_overlap,intrinsic_overlap,1,0.0667
+w2v-large,Additive pink noise,intrinsic_overlap,axis_mismatch,2,0.1333
+w2v-large,Additive pink noise,axis_mismatch,clean_transfer,1,0.0333
+w2v-large,Additive pink noise,axis_mismatch,coincidental_transfer,25,0.8333
+w2v-large,Additive pink noise,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-large,Additive pink noise,axis_mismatch,axis_mismatch,4,0.1333
+xlsr,Additive pink noise,clean_transfer,clean_transfer,23,0.6389
+xlsr,Additive pink noise,clean_transfer,coincidental_transfer,10,0.2778
+xlsr,Additive pink noise,clean_transfer,intrinsic_overlap,2,0.0556
+xlsr,Additive pink noise,clean_transfer,axis_mismatch,1,0.0278
+xlsr,Additive pink noise,coincidental_transfer,clean_transfer,2,0.2222
+xlsr,Additive pink noise,coincidental_transfer,coincidental_transfer,2,0.2222
+xlsr,Additive pink noise,coincidental_transfer,intrinsic_overlap,0,0.0
+xlsr,Additive pink noise,coincidental_transfer,axis_mismatch,5,0.5556
+xlsr,Additive pink noise,intrinsic_overlap,clean_transfer,3,0.3333
+xlsr,Additive pink noise,intrinsic_overlap,coincidental_transfer,0,0.0
+xlsr,Additive pink noise,intrinsic_overlap,intrinsic_overlap,0,0.0
+xlsr,Additive pink noise,intrinsic_overlap,axis_mismatch,6,0.6667
+xlsr,Additive pink noise,axis_mismatch,clean_transfer,1,0.0278
+xlsr,Additive pink noise,axis_mismatch,coincidental_transfer,6,0.1667
+xlsr,Additive pink noise,axis_mismatch,intrinsic_overlap,1,0.0278
+xlsr,Additive pink noise,axis_mismatch,axis_mismatch,28,0.7778
+wavlm-base,Additive pink noise,clean_transfer,clean_transfer,31,0.7381
+wavlm-base,Additive pink noise,clean_transfer,coincidental_transfer,7,0.1667
+wavlm-base,Additive pink noise,clean_transfer,intrinsic_overlap,3,0.0714
+wavlm-base,Additive pink noise,clean_transfer,axis_mismatch,1,0.0238
+wavlm-base,Additive pink noise,coincidental_transfer,clean_transfer,3,1.0
+wavlm-base,Additive pink noise,coincidental_transfer,coincidental_transfer,0,0.0
+wavlm-base,Additive pink noise,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-base,Additive pink noise,coincidental_transfer,axis_mismatch,0,0.0
+wavlm-base,Additive pink noise,intrinsic_overlap,clean_transfer,1,0.3333
+wavlm-base,Additive pink noise,intrinsic_overlap,coincidental_transfer,2,0.6667
+wavlm-base,Additive pink noise,intrinsic_overlap,intrinsic_overlap,0,0.0
+wavlm-base,Additive pink noise,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-base,Additive pink noise,axis_mismatch,clean_transfer,0,0.0
+wavlm-base,Additive pink noise,axis_mismatch,coincidental_transfer,29,0.6905
+wavlm-base,Additive pink noise,axis_mismatch,intrinsic_overlap,1,0.0238
+wavlm-base,Additive pink noise,axis_mismatch,axis_mismatch,12,0.2857
+wavlm-large,Additive pink noise,clean_transfer,clean_transfer,24,0.6667
+wavlm-large,Additive pink noise,clean_transfer,coincidental_transfer,7,0.1944
+wavlm-large,Additive pink noise,clean_transfer,intrinsic_overlap,5,0.1389
+wavlm-large,Additive pink noise,clean_transfer,axis_mismatch,0,0.0
+wavlm-large,Additive pink noise,coincidental_transfer,clean_transfer,0,0.0
+wavlm-large,Additive pink noise,coincidental_transfer,coincidental_transfer,7,0.7778
+wavlm-large,Additive pink noise,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-large,Additive pink noise,coincidental_transfer,axis_mismatch,2,0.2222
+wavlm-large,Additive pink noise,intrinsic_overlap,clean_transfer,2,0.2222
+wavlm-large,Additive pink noise,intrinsic_overlap,coincidental_transfer,1,0.1111
+wavlm-large,Additive pink noise,intrinsic_overlap,intrinsic_overlap,6,0.6667
+wavlm-large,Additive pink noise,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-large,Additive pink noise,axis_mismatch,clean_transfer,0,0.0
+wavlm-large,Additive pink noise,axis_mismatch,coincidental_transfer,10,0.2778
+wavlm-large,Additive pink noise,axis_mismatch,intrinsic_overlap,0,0.0
+wavlm-large,Additive pink noise,axis_mismatch,axis_mismatch,26,0.7222
+hubert-base,Additive pink noise,clean_transfer,clean_transfer,22,0.6667
+hubert-base,Additive pink noise,clean_transfer,coincidental_transfer,5,0.1515
+hubert-base,Additive pink noise,clean_transfer,intrinsic_overlap,4,0.1212
+hubert-base,Additive pink noise,clean_transfer,axis_mismatch,2,0.0606
+hubert-base,Additive pink noise,coincidental_transfer,clean_transfer,2,0.1667
+hubert-base,Additive pink noise,coincidental_transfer,coincidental_transfer,10,0.8333
+hubert-base,Additive pink noise,coincidental_transfer,intrinsic_overlap,0,0.0
+hubert-base,Additive pink noise,coincidental_transfer,axis_mismatch,0,0.0
+hubert-base,Additive pink noise,intrinsic_overlap,clean_transfer,4,0.3333
+hubert-base,Additive pink noise,intrinsic_overlap,coincidental_transfer,2,0.1667
+hubert-base,Additive pink noise,intrinsic_overlap,intrinsic_overlap,5,0.4167
+hubert-base,Additive pink noise,intrinsic_overlap,axis_mismatch,1,0.0833
+hubert-base,Additive pink noise,axis_mismatch,clean_transfer,0,0.0
+hubert-base,Additive pink noise,axis_mismatch,coincidental_transfer,21,0.6364
+hubert-base,Additive pink noise,axis_mismatch,intrinsic_overlap,0,0.0
+hubert-base,Additive pink noise,axis_mismatch,axis_mismatch,12,0.3636
+w2v-base,Additive brown noise,clean_transfer,clean_transfer,23,0.8519
+w2v-base,Additive brown noise,clean_transfer,coincidental_transfer,4,0.1481
+w2v-base,Additive brown noise,clean_transfer,intrinsic_overlap,0,0.0
+w2v-base,Additive brown noise,clean_transfer,axis_mismatch,0,0.0
+w2v-base,Additive brown noise,coincidental_transfer,clean_transfer,2,0.1111
+w2v-base,Additive brown noise,coincidental_transfer,coincidental_transfer,16,0.8889
+w2v-base,Additive brown noise,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-base,Additive brown noise,coincidental_transfer,axis_mismatch,0,0.0
+w2v-base,Additive brown noise,intrinsic_overlap,clean_transfer,6,0.3333
+w2v-base,Additive brown noise,intrinsic_overlap,coincidental_transfer,4,0.2222
+w2v-base,Additive brown noise,intrinsic_overlap,intrinsic_overlap,5,0.2778
+w2v-base,Additive brown noise,intrinsic_overlap,axis_mismatch,3,0.1667
+w2v-base,Additive brown noise,axis_mismatch,clean_transfer,0,0.0
+w2v-base,Additive brown noise,axis_mismatch,coincidental_transfer,8,0.2963
+w2v-base,Additive brown noise,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-base,Additive brown noise,axis_mismatch,axis_mismatch,19,0.7037
+w2v-large,Additive brown noise,clean_transfer,clean_transfer,28,0.9333
+w2v-large,Additive brown noise,clean_transfer,coincidental_transfer,1,0.0333
+w2v-large,Additive brown noise,clean_transfer,intrinsic_overlap,1,0.0333
+w2v-large,Additive brown noise,clean_transfer,axis_mismatch,0,0.0
+w2v-large,Additive brown noise,coincidental_transfer,clean_transfer,6,0.4
+w2v-large,Additive brown noise,coincidental_transfer,coincidental_transfer,9,0.6
+w2v-large,Additive brown noise,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-large,Additive brown noise,coincidental_transfer,axis_mismatch,0,0.0
+w2v-large,Additive brown noise,intrinsic_overlap,clean_transfer,3,0.2
+w2v-large,Additive brown noise,intrinsic_overlap,coincidental_transfer,2,0.1333
+w2v-large,Additive brown noise,intrinsic_overlap,intrinsic_overlap,7,0.4667
+w2v-large,Additive brown noise,intrinsic_overlap,axis_mismatch,3,0.2
+w2v-large,Additive brown noise,axis_mismatch,clean_transfer,6,0.2
+w2v-large,Additive brown noise,axis_mismatch,coincidental_transfer,13,0.4333
+w2v-large,Additive brown noise,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-large,Additive brown noise,axis_mismatch,axis_mismatch,11,0.3667
+xlsr,Additive brown noise,clean_transfer,clean_transfer,32,0.8889
+xlsr,Additive brown noise,clean_transfer,coincidental_transfer,4,0.1111
+xlsr,Additive brown noise,clean_transfer,intrinsic_overlap,0,0.0
+xlsr,Additive brown noise,clean_transfer,axis_mismatch,0,0.0
+xlsr,Additive brown noise,coincidental_transfer,clean_transfer,0,0.0
+xlsr,Additive brown noise,coincidental_transfer,coincidental_transfer,3,0.3333
+xlsr,Additive brown noise,coincidental_transfer,intrinsic_overlap,2,0.2222
+xlsr,Additive brown noise,coincidental_transfer,axis_mismatch,4,0.4444
+xlsr,Additive brown noise,intrinsic_overlap,clean_transfer,5,0.5556
+xlsr,Additive brown noise,intrinsic_overlap,coincidental_transfer,0,0.0
+xlsr,Additive brown noise,intrinsic_overlap,intrinsic_overlap,4,0.4444
+xlsr,Additive brown noise,intrinsic_overlap,axis_mismatch,0,0.0
+xlsr,Additive brown noise,axis_mismatch,clean_transfer,3,0.0833
+xlsr,Additive brown noise,axis_mismatch,coincidental_transfer,7,0.1944
+xlsr,Additive brown noise,axis_mismatch,intrinsic_overlap,2,0.0556
+xlsr,Additive brown noise,axis_mismatch,axis_mismatch,24,0.6667
+wavlm-base,Additive brown noise,clean_transfer,clean_transfer,33,0.7857
+wavlm-base,Additive brown noise,clean_transfer,coincidental_transfer,5,0.119
+wavlm-base,Additive brown noise,clean_transfer,intrinsic_overlap,3,0.0714
+wavlm-base,Additive brown noise,clean_transfer,axis_mismatch,1,0.0238
+wavlm-base,Additive brown noise,coincidental_transfer,clean_transfer,3,1.0
+wavlm-base,Additive brown noise,coincidental_transfer,coincidental_transfer,0,0.0
+wavlm-base,Additive brown noise,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-base,Additive brown noise,coincidental_transfer,axis_mismatch,0,0.0
+wavlm-base,Additive brown noise,intrinsic_overlap,clean_transfer,0,0.0
+wavlm-base,Additive brown noise,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-base,Additive brown noise,intrinsic_overlap,intrinsic_overlap,3,1.0
+wavlm-base,Additive brown noise,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-base,Additive brown noise,axis_mismatch,clean_transfer,0,0.0
+wavlm-base,Additive brown noise,axis_mismatch,coincidental_transfer,18,0.4286
+wavlm-base,Additive brown noise,axis_mismatch,intrinsic_overlap,0,0.0
+wavlm-base,Additive brown noise,axis_mismatch,axis_mismatch,24,0.5714
+wavlm-large,Additive brown noise,clean_transfer,clean_transfer,31,0.8611
+wavlm-large,Additive brown noise,clean_transfer,coincidental_transfer,3,0.0833
+wavlm-large,Additive brown noise,clean_transfer,intrinsic_overlap,2,0.0556
+wavlm-large,Additive brown noise,clean_transfer,axis_mismatch,0,0.0
+wavlm-large,Additive brown noise,coincidental_transfer,clean_transfer,0,0.0
+wavlm-large,Additive brown noise,coincidental_transfer,coincidental_transfer,5,0.5556
+wavlm-large,Additive brown noise,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-large,Additive brown noise,coincidental_transfer,axis_mismatch,4,0.4444
+wavlm-large,Additive brown noise,intrinsic_overlap,clean_transfer,5,0.5556
+wavlm-large,Additive brown noise,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-large,Additive brown noise,intrinsic_overlap,intrinsic_overlap,4,0.4444
+wavlm-large,Additive brown noise,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-large,Additive brown noise,axis_mismatch,clean_transfer,0,0.0
+wavlm-large,Additive brown noise,axis_mismatch,coincidental_transfer,2,0.0556
+wavlm-large,Additive brown noise,axis_mismatch,intrinsic_overlap,3,0.0833
+wavlm-large,Additive brown noise,axis_mismatch,axis_mismatch,31,0.8611
+hubert-base,Additive brown noise,clean_transfer,clean_transfer,31,0.9394
+hubert-base,Additive brown noise,clean_transfer,coincidental_transfer,2,0.0606
+hubert-base,Additive brown noise,clean_transfer,intrinsic_overlap,0,0.0
+hubert-base,Additive brown noise,clean_transfer,axis_mismatch,0,0.0
+hubert-base,Additive brown noise,coincidental_transfer,clean_transfer,3,0.25
+hubert-base,Additive brown noise,coincidental_transfer,coincidental_transfer,9,0.75
+hubert-base,Additive brown noise,coincidental_transfer,intrinsic_overlap,0,0.0
+hubert-base,Additive brown noise,coincidental_transfer,axis_mismatch,0,0.0
+hubert-base,Additive brown noise,intrinsic_overlap,clean_transfer,6,0.5
+hubert-base,Additive brown noise,intrinsic_overlap,coincidental_transfer,0,0.0
+hubert-base,Additive brown noise,intrinsic_overlap,intrinsic_overlap,6,0.5
+hubert-base,Additive brown noise,intrinsic_overlap,axis_mismatch,0,0.0
+hubert-base,Additive brown noise,axis_mismatch,clean_transfer,3,0.0909
+hubert-base,Additive brown noise,axis_mismatch,coincidental_transfer,7,0.2121
+hubert-base,Additive brown noise,axis_mismatch,intrinsic_overlap,2,0.0606
+hubert-base,Additive brown noise,axis_mismatch,axis_mismatch,21,0.6364
+w2v-base,Bandpass filtering,clean_transfer,clean_transfer,17,0.6296
+w2v-base,Bandpass filtering,clean_transfer,coincidental_transfer,6,0.2222
+w2v-base,Bandpass filtering,clean_transfer,intrinsic_overlap,2,0.0741
+w2v-base,Bandpass filtering,clean_transfer,axis_mismatch,2,0.0741
+w2v-base,Bandpass filtering,coincidental_transfer,clean_transfer,4,0.2222
+w2v-base,Bandpass filtering,coincidental_transfer,coincidental_transfer,11,0.6111
+w2v-base,Bandpass filtering,coincidental_transfer,intrinsic_overlap,1,0.0556
+w2v-base,Bandpass filtering,coincidental_transfer,axis_mismatch,2,0.1111
+w2v-base,Bandpass filtering,intrinsic_overlap,clean_transfer,4,0.2222
+w2v-base,Bandpass filtering,intrinsic_overlap,coincidental_transfer,2,0.1111
+w2v-base,Bandpass filtering,intrinsic_overlap,intrinsic_overlap,4,0.2222
+w2v-base,Bandpass filtering,intrinsic_overlap,axis_mismatch,8,0.4444
+w2v-base,Bandpass filtering,axis_mismatch,clean_transfer,0,0.0
+w2v-base,Bandpass filtering,axis_mismatch,coincidental_transfer,11,0.4074
+w2v-base,Bandpass filtering,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-base,Bandpass filtering,axis_mismatch,axis_mismatch,16,0.5926
+w2v-large,Bandpass filtering,clean_transfer,clean_transfer,26,0.8667
+w2v-large,Bandpass filtering,clean_transfer,coincidental_transfer,4,0.1333
+w2v-large,Bandpass filtering,clean_transfer,intrinsic_overlap,0,0.0
+w2v-large,Bandpass filtering,clean_transfer,axis_mismatch,0,0.0
+w2v-large,Bandpass filtering,coincidental_transfer,clean_transfer,0,0.0
+w2v-large,Bandpass filtering,coincidental_transfer,coincidental_transfer,14,0.9333
+w2v-large,Bandpass filtering,coincidental_transfer,intrinsic_overlap,0,0.0
+w2v-large,Bandpass filtering,coincidental_transfer,axis_mismatch,1,0.0667
+w2v-large,Bandpass filtering,intrinsic_overlap,clean_transfer,0,0.0
+w2v-large,Bandpass filtering,intrinsic_overlap,coincidental_transfer,5,0.3333
+w2v-large,Bandpass filtering,intrinsic_overlap,intrinsic_overlap,2,0.1333
+w2v-large,Bandpass filtering,intrinsic_overlap,axis_mismatch,8,0.5333
+w2v-large,Bandpass filtering,axis_mismatch,clean_transfer,0,0.0
+w2v-large,Bandpass filtering,axis_mismatch,coincidental_transfer,20,0.6667
+w2v-large,Bandpass filtering,axis_mismatch,intrinsic_overlap,0,0.0
+w2v-large,Bandpass filtering,axis_mismatch,axis_mismatch,10,0.3333
+xlsr,Bandpass filtering,clean_transfer,clean_transfer,32,0.8889
+xlsr,Bandpass filtering,clean_transfer,coincidental_transfer,1,0.0278
+xlsr,Bandpass filtering,clean_transfer,intrinsic_overlap,0,0.0
+xlsr,Bandpass filtering,clean_transfer,axis_mismatch,3,0.0833
+xlsr,Bandpass filtering,coincidental_transfer,clean_transfer,1,0.1111
+xlsr,Bandpass filtering,coincidental_transfer,coincidental_transfer,8,0.8889
+xlsr,Bandpass filtering,coincidental_transfer,intrinsic_overlap,0,0.0
+xlsr,Bandpass filtering,coincidental_transfer,axis_mismatch,0,0.0
+xlsr,Bandpass filtering,intrinsic_overlap,clean_transfer,0,0.0
+xlsr,Bandpass filtering,intrinsic_overlap,coincidental_transfer,0,0.0
+xlsr,Bandpass filtering,intrinsic_overlap,intrinsic_overlap,5,0.5556
+xlsr,Bandpass filtering,intrinsic_overlap,axis_mismatch,4,0.4444
+xlsr,Bandpass filtering,axis_mismatch,clean_transfer,1,0.0278
+xlsr,Bandpass filtering,axis_mismatch,coincidental_transfer,2,0.0556
+xlsr,Bandpass filtering,axis_mismatch,intrinsic_overlap,4,0.1111
+xlsr,Bandpass filtering,axis_mismatch,axis_mismatch,29,0.8056
+wavlm-base,Bandpass filtering,clean_transfer,clean_transfer,36,0.8571
+wavlm-base,Bandpass filtering,clean_transfer,coincidental_transfer,4,0.0952
+wavlm-base,Bandpass filtering,clean_transfer,intrinsic_overlap,1,0.0238
+wavlm-base,Bandpass filtering,clean_transfer,axis_mismatch,1,0.0238
+wavlm-base,Bandpass filtering,coincidental_transfer,clean_transfer,1,0.3333
+wavlm-base,Bandpass filtering,coincidental_transfer,coincidental_transfer,2,0.6667
+wavlm-base,Bandpass filtering,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-base,Bandpass filtering,coincidental_transfer,axis_mismatch,0,0.0
+wavlm-base,Bandpass filtering,intrinsic_overlap,clean_transfer,1,0.3333
+wavlm-base,Bandpass filtering,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-base,Bandpass filtering,intrinsic_overlap,intrinsic_overlap,2,0.6667
+wavlm-base,Bandpass filtering,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-base,Bandpass filtering,axis_mismatch,clean_transfer,0,0.0
+wavlm-base,Bandpass filtering,axis_mismatch,coincidental_transfer,12,0.2857
+wavlm-base,Bandpass filtering,axis_mismatch,intrinsic_overlap,0,0.0
+wavlm-base,Bandpass filtering,axis_mismatch,axis_mismatch,30,0.7143
+wavlm-large,Bandpass filtering,clean_transfer,clean_transfer,29,0.8056
+wavlm-large,Bandpass filtering,clean_transfer,coincidental_transfer,2,0.0556
+wavlm-large,Bandpass filtering,clean_transfer,intrinsic_overlap,0,0.0
+wavlm-large,Bandpass filtering,clean_transfer,axis_mismatch,5,0.1389
+wavlm-large,Bandpass filtering,coincidental_transfer,clean_transfer,0,0.0
+wavlm-large,Bandpass filtering,coincidental_transfer,coincidental_transfer,7,0.7778
+wavlm-large,Bandpass filtering,coincidental_transfer,intrinsic_overlap,0,0.0
+wavlm-large,Bandpass filtering,coincidental_transfer,axis_mismatch,2,0.2222
+wavlm-large,Bandpass filtering,intrinsic_overlap,clean_transfer,2,0.2222
+wavlm-large,Bandpass filtering,intrinsic_overlap,coincidental_transfer,0,0.0
+wavlm-large,Bandpass filtering,intrinsic_overlap,intrinsic_overlap,7,0.7778
+wavlm-large,Bandpass filtering,intrinsic_overlap,axis_mismatch,0,0.0
+wavlm-large,Bandpass filtering,axis_mismatch,clean_transfer,0,0.0
+wavlm-large,Bandpass filtering,axis_mismatch,coincidental_transfer,7,0.1944
+wavlm-large,Bandpass filtering,axis_mismatch,intrinsic_overlap,2,0.0556
+wavlm-large,Bandpass filtering,axis_mismatch,axis_mismatch,27,0.75
+hubert-base,Bandpass filtering,clean_transfer,clean_transfer,30,0.9091
+hubert-base,Bandpass filtering,clean_transfer,coincidental_transfer,0,0.0
+hubert-base,Bandpass filtering,clean_transfer,intrinsic_overlap,1,0.0303
+hubert-base,Bandpass filtering,clean_transfer,axis_mismatch,2,0.0606
+hubert-base,Bandpass filtering,coincidental_transfer,clean_transfer,0,0.0
+hubert-base,Bandpass filtering,coincidental_transfer,coincidental_transfer,6,0.5
+hubert-base,Bandpass filtering,coincidental_transfer,intrinsic_overlap,0,0.0
+hubert-base,Bandpass filtering,coincidental_transfer,axis_mismatch,6,0.5
+hubert-base,Bandpass filtering,intrinsic_overlap,clean_transfer,0,0.0
+hubert-base,Bandpass filtering,intrinsic_overlap,coincidental_transfer,0,0.0
+hubert-base,Bandpass filtering,intrinsic_overlap,intrinsic_overlap,7,0.5833
+hubert-base,Bandpass filtering,intrinsic_overlap,axis_mismatch,5,0.4167
+hubert-base,Bandpass filtering,axis_mismatch,clean_transfer,0,0.0
+hubert-base,Bandpass filtering,axis_mismatch,coincidental_transfer,17,0.5152
+hubert-base,Bandpass filtering,axis_mismatch,intrinsic_overlap,0,0.0
+hubert-base,Bandpass filtering,axis_mismatch,axis_mismatch,16,0.4848

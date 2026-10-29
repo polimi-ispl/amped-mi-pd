@@ -1,0 +1,7 @@
+backbone,overall_drift_median,overall_drift_mean
+hubert-base,1.7348,4.0528
+wavlm-large,2.0156,3.2229
+wavlm-base,2.6472,3.5852
+xlsr,2.856,4.1996
+w2v-base,5.7363,7.195
+w2v-large,6.1786,9.9794
