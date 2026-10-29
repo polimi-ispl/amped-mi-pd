@@ -219,9 +219,30 @@ Machine-readable versions:
 
 ### 4. Robustness analysis
 
-*Coming soon:* regime retention and regime transition matrices under lossy compression (MP3, AAC, Opus), additive noise (white, pink, brown) and bandpass filtering (Figs. 3–4 of the paper).
+Do the transfer regimes survive degraded target audio? We perturb the **target** audio and recompute SS-EER, direction alignment and transfer gap for every backbone, while the source side (the Fisher direction fitted on clean source embeddings) is left untouched. The perturbed pairs are re-classified with the per-backbone **clean** medians of alignment and transfer gap (section 2), so a pair can move between regimes. *Regime retention* is the share of cross-corpus pairs that keep their clean regime (Figs. 3–4 of the paper).
 
-The raw per-backbone SS-EER, direction alignment and transfer gap matrices for every perturbation condition are in [`outputs_perturbations/`](outputs_perturbations/).
+| Family | Perturbation | Strengths (weak → strong) |
+|---|---|---|
+| MP3, AAC, Opus compression | encode/decode at a fixed bitrate | 64, 32, 16 kbps |
+| White, pink, brown noise | additive noise at a fixed SNR | 20, 10, 5 dB |
+| Bandpass filtering | Butterworth filter, order 5 | 300–3400, 500–3000, 700–2800 Hz |
+
+<p align="center"><img src="results/perturbations/figures/retention_backbone_plot.png" width="100%"></p>
+
+*Regime retention versus perturbation strength, one panel per backbone.*
+
+<p align="center"><img src="results/perturbations/figures/transition_matrices.png" width="100%"></p>
+
+*Where the pairs go: row-normalised transition matrices (%) per perturbation family, all backbones pooled. Rows are the clean regime, columns the regime under perturbation, and the diagonal is retention. CT: clean transfer, CoT: coincidental transfer, IO: intrinsic overlap, AM: axis mismatch.*
+
+Everything is in [`results/perturbations/`](results/perturbations/), produced by `./run_perturbations.sh` and `6__analyze_perturbations.py` (see [Pipeline](#pipeline)):
+
+| Path | Content |
+|---|---|
+| `{model}/{ss_eer,direction_alignment,transfer_gap}_{tag}.csv` | Raw 5 × 7 (source × target) matrices of every condition; `tag` is `none` for clean audio, e.g. `white-noise_snr-db=10` otherwise |
+| `perturbation_diagnostics.csv` | One row per backbone, condition and cross-corpus pair: the three quantities, their change with respect to clean, and the regime |
+| `regime_summary.csv`, `regime_transitions.csv`, `regime_retention.csv` | Regime counts and retention per condition, transition counts per family and backbone, retention per strength |
+| `figures/` | The two figures above, `transition_matrices_backbone.pdf` (the same with one row per backbone) and `rq1_diagnostic_quadrant_pert_{tag}.pdf` (clean → perturbed displacement of every pair in the alignment–gap plane, one per condition) |
 
 ---
 
@@ -245,10 +266,20 @@ cp config/example.yaml config/local.yaml   # then set the dataset roots
 | 3 | `python 3__eval_models.py` | Data-driven probe: DD-EER of every trained probe on every target, `outputs/eval/` |
 | 4 | `python 4__export_results.py [--markdown]` | Correlations, regimes, exports to `results/` (optionally prints the README tables) |
 | 5 | `python 5__plot_figures.py` | Figs. 1–2 from `results/` |
+| 6 | `./run_perturbations.sh` then `python 6__analyze_perturbations.py` | Robustness analysis: SS-EER, alignment and gap under perturbed targets (`results/perturbations/{model}/`), then regime transition matrices, regime retention and diagnostic maps per perturbation (`results/perturbations/`) |
 
 Scripts 2 and 3 loop over all backbones (restrict with `--models`). Script 5 only needs the exported `results/`, so the figures can be reproduced without datasets or checkpoints.
 
-Perturbed targets are obtained with script 2, e.g. `python 2__analyze_space.py --perturbation white-noise --perturbation_params snr-db=5`, which writes `outputs/{model}/*_white-noise_snr-db=5.csv` (the source corpora are always kept clean).
+Perturbed targets are obtained with script 2, e.g. `python 2__analyze_space.py --perturbation white-noise --perturbation_params snr-db=5`, which writes `{save_path}/{model}/*_white-noise_snr-db=5.csv` (the source corpora are always kept clean). Runs whose outputs exist are skipped unless `--overwrite` is given.
+
+`run_perturbations.sh` runs the whole grid of `src/perturbation_grid.py` (clean baseline, MP3/AAC/Opus at 16–128 kbps, white/pink/brown noise at 5–20 dB SNR, three bandpass filters) for every backbone into `results/perturbations/`, e.g.
+
+```bash
+./run_perturbations.sh                                                    # everything that is missing
+./run_perturbations.sh --overwrite                                        # recompute everything
+./run_perturbations.sh --models xlsr w2v-base --perturbations colored-noise
+python 6__analyze_perturbations.py [--no_diagnostic_maps]                 # tables and figures from those matrices
+```
 
 ### Repository structure
 
@@ -258,16 +289,18 @@ Perturbed targets are obtained with script 2, e.g. `python 2__analyze_space.py -
 ├── 3__eval_models.py           # data-driven probe: evaluation
 ├── 4__export_results.py        # correlations, regimes, export to results/
 ├── 5__plot_figures.py          # paper figures
+├── 6__analyze_perturbations.py # robustness analysis (tables and figures)
+├── run_perturbations.sh        # runs script 2 over the perturbation grid
 ├── config/example.yaml
 ├── results/                    # full results of the paper
-├── outputs_perturbations/      # raw results of the robustness analysis
-├── notebooks/                  # robustness analysis notebooks
+│   └── perturbations/          # robustness analysis: raw matrices per backbone, tables, figures
 └── src/
     ├── analysis_utils.py       # SS-EER, direction alignment, transfer gap
     ├── data_utils.py           # corpus loaders, splits, dataset class
     ├── model_utils.py          # backbones, training/inference loops, embeddings
     ├── networks.py             # frozen SSL backbone + linear head
     ├── perturbations.py        # audio perturbations
+    ├── perturbation_grid.py    # perturbation grid, output tags, figure labels
     ├── args.py
     └── utils.py
 ```
